@@ -343,7 +343,12 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                         Text(
                             PERIOD_TIMES.getOrNull(p - 1)?.first ?: "",
                             fontSize = 8.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        )
+                        Text(
+                            PERIOD_TIMES.getOrNull(p - 1)?.second ?: "",
+                            fontSize = 8.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         )
                     }
                 }
