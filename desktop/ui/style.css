@@ -8,9 +8,9 @@
   --muted-2: #74777f;
   --error-bg: #ffdad6;
   --error-text: #410002;
-  --cell: 64px;
-  --gap: 4px;
-  --time-col: 44px;
+  --cell: 68px;
+  --gap: 5px;
+  --time-col: 48px;
   --radius: 8px;
 }
 
@@ -90,6 +90,12 @@ main { flex: 1; overflow: auto; padding-bottom: 24px; }
   border-bottom: 1px solid #e7e0ec;
   margin: 4px 0 0;
 }
+.keys-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted-2);
+  padding: 6px 0 2px;
+}
 .tab {
   flex: 1;
   background: none;
@@ -159,15 +165,15 @@ main { flex: 1; overflow: auto; padding-bottom: 24px; }
   left: 2px;
   right: 2px;
   border-radius: 5px;
-  padding: 3px 4px;
+  padding: 4px 5px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   color: #1b1b1f;
   cursor: default;
 }
 .course .name { font-weight: 500; overflow: hidden; }
-.course .room { font-size: 9px; color: #44464f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.course .room { font-size: 9.5px; color: #44464f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .today-view { padding: 12px; }
 .today-meta { font-size: 13px; color: var(--muted-2); margin-bottom: 8px; }

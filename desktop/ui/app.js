@@ -16,8 +16,8 @@ try {
   invoke("log_from_js", { msg: "boot: tauri api present" });
 } catch (_) {}
 
-const CELL = 64;
-const GAP = 4;
+const CELL = 68;
+const GAP = 5;
 const WEEKDAYS = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const COLORS = ["#d7e3ff", "#ffdbcb", "#d9e7cb", "#f6d9ee", "#ffefc2", "#cee9e4"];
 const PERIOD_TIMES = [
@@ -326,6 +326,24 @@ $("importRepo").addEventListener("click", async () => {
     $("oauthState").textContent = "token: 已导入";
   } catch (err) {
     showError(String(err));
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  const dialogOpen = $("settingsDialog").open;
+  const tag = (event.target?.tagName || "").toLowerCase();
+  const typing = ["input", "textarea", "select"].includes(tag);
+  if (dialogOpen || typing || event.ctrlKey || event.metaKey || event.altKey) return;
+
+  if (event.key === "ArrowLeft" || event.key === "h" || event.key === "H") {
+    event.preventDefault();
+    if (state.data) load(Math.max(1, state.week - 1));
+  } else if (event.key === "ArrowRight" || event.key === "l" || event.key === "L") {
+    event.preventDefault();
+    if (state.data) load(Math.min(30, state.week + 1));
+  } else if (event.key === "Tab") {
+    event.preventDefault();
+    setTab(state.tab === "week" ? "today" : "week");
   }
 });
 
