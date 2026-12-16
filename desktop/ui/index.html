@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>课表</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1 id="title">课表</h1>
+      <p id="semester" class="sub"></p>
+    </div>
+    <div class="actions">
+      <button id="refresh" class="text-btn">刷新</button>
+      <button id="settings" class="text-btn">设置</button>
+    </div>
+  </header>
+
+  <div id="loading" class="loading hidden"><div class="bar"></div></div>
+
+  <div id="error" class="error hidden">
+    <span id="errorText"></span>
+    <button id="errorAction" class="text-btn">更新 token</button>
+  </div>
+
+  <main>
+    <div class="week-nav" id="weekNav">
+      <button id="prev" class="text-btn">上一周</button>
+      <button id="current" class="text-btn">第 1 周</button>
+      <button id="next" class="text-btn">下一周</button>
+    </div>
+
+    <div class="tabs">
+      <button id="tabWeek" class="tab active">周视图</button>
+      <button id="tabToday" class="tab">今日</button>
+    </div>
+
+    <section id="weekView" class="week-view"></section>
+    <section id="todayView" class="today-view hidden"></section>
+    <div id="empty" class="empty hidden">还没有数据，点击右上角刷新</div>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="dialog">
+      <h2>设置</h2>
+      <p class="hint" id="oauthState">token: 未导入</p>
+      <label class="field">换票 URL
+        <textarea id="oauthUrl" rows="3" placeholder="https://org.app.fjnu.edu.cn/workbench/..."></textarea>
+      </label>
+      <div class="row">
+        <label class="field">学年 xnm
+          <input id="xnm" placeholder="留空自动识别" />
+        </label>
+        <label class="field">学期 xqm
+          <input id="xqm" placeholder="3 / 12 / 16" />
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="importRepo">从项目导入</button>
+        <button type="button" id="closeSettings">取消</button>
+        <button type="button" id="saveSettings" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+const invoke = window.__TAURI__?.core?.invoke;
+
+if (typeof invoke !== "function") {
+  document.body.innerHTML =
+    '<pre style="padding:20px;color:#b00020">Tauri API 不可用：window.__TAURI__ 未注入</pre>';
+  throw new Error("Tauri API unavailable");
+}
+
+window.addEventListener("error", (event) => {
+  try {
+    invoke("log_from_js", { msg: `error: ${event.message} @${event.filename}:${event.lineno}` });
+  } catch (_) {}
+});
+
+try {
+  invoke("log_from_js", { msg: "boot: tauri api present" });
+} catch (_) {}
+
+const CELL = 64;
+const GAP = 4;
+const WEEKDAYS = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+const COLORS = ["#d7e3ff", "#ffdbcb", "#d9e7cb", "#f6d9ee", "#ffefc2", "#cee9e4"];
+const PERIOD_TIMES = [
+  ["08:20", "09:05"],
+  ["09:15", "10:00"],
+  ["10:20", "11:05"],
+  ["11:15", "12:00"],
+  ["14:00", "14:45"],
+  ["14:55", "15:40"],
+  ["15:50", "16:35"],
+  ["16:45", "17:30"],
+  ["18:30", "19:15"],
+  ["19:25", "20:10"],
+  ["20:20", "21:05"],
+  ["21:15", "22:00"],
+];
+
+const state = { data: null, week: 1, currentWeek: 1, tab: "week", settings: null };
+const $ = (id) => document.getElementById(id);
+
+function parseWeeks(zcd) {
+  const out = new Set();
+  const cleaned = String(zcd || "")
+    .replace(/周/g, "")
+    .replace(/[()（）]/g, "");
+  for (const raw of cleaned.split(/[,，、]/)) {
+    const token = raw.trim();
+    if (!token) continue;
+    let m = token.match(/^(\d+)-(\d+)([单双])?$/);
+    if (m) {
+      const a = +m[1];
+      const b = +m[2];
+      const parity = m[3];
+      for (let w = a; w <= b; w++) {
+        if (parity === "单" && w % 2 === 0) continue;
+        if (parity === "双" && w % 2 === 1) continue;
+        out.add(w);
+      }
+      continue;
+    }
+    m = token.match(/^(\d+)([单双])?$/);
+    if (m) out.add(+m[1]);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+function parseData(raw) {
+  const d = JSON.parse(raw);
+  const xs = d.xsxx || {};
+  const dates = (d.rqazcList || []).map((x) => x.rq);
+  const courses = (d.kbList || [])
+    .map((c) => {
+      const jcs = c.jcs || "";
+      const m = jcs.match(/(\d+)\s*-\s*(\d+)/);
+      const start = m ? +m[1] : parseInt(jcs, 10);
+      const end = m ? +m[2] : start;
+      if (!start) return null;
+      return {
+        name: c.kcmc || "",
+        weekday: +c.xqj,
+        start,
+        end,
+        weeks: parseWeeks(c.zcd),
+        room: c.cdmc || "",
+        teacher: c.xm || "",
+      };
+    })
+    .filter(Boolean);
+  return { year: xs.XNMC || "", term: xs.XQMMC || "", dates, courses };
+}
+
+function hashColor(name) {
+  let h = 0;
+  for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) | 0;
+  return COLORS[Math.abs(h) % COLORS.length];
+}
+
+function isoToday() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function weekdayToday() {
+  const d = new Date().getDay();
+  return d === 0 ? 7 : d;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[ch]));
+}
+
+function render() {
+  const d = state.data;
+  $("weekNav").classList.toggle("hidden", state.tab !== "week");
+  $("weekView").classList.toggle("hidden", state.tab !== "week" || !d);
+  $("todayView").classList.toggle("hidden", state.tab !== "today" || !d);
+  $("empty").classList.toggle("hidden", !!d);
+  if (!d) {
+    $("title").textContent = "课表";
+    $("semester").textContent = "";
+    return;
+  }
+
+  $("title").textContent = `第 ${state.week} 周`;
+  $("semester").textContent = `${d.year} 第${d.term}学期`;
+
+  const isCurrent = state.week === state.currentWeek;
+  const cur = $("current");
+  cur.textContent = isCurrent ? `第 ${state.week} 周` : `第 ${state.week} 周 · 回到本周`;
+  cur.classList.toggle("plain", isCurrent);
+
+  renderWeek(d);
+  renderToday(d);
+}
+
+function renderWeek(d) {
+  const view = $("weekView");
+  const today = isoToday();
+  view.innerHTML = "";
+
+  const head = document.createElement("div");
+  head.className = "week-head";
+  head.appendChild(document.createElement("div"));
+  d.dates.forEach((date, i) => {
+    const div = document.createElement("div");
+    div.className = "day-head" + (date === today ? " today" : "");
+    div.innerHTML = `<div>${WEEKDAYS[i + 1]}</div><div class="date">${date.slice(5)}</div>`;
+    head.appendChild(div);
+  });
+  view.appendChild(head);
+
+  const body = document.createElement("div");
+  body.className = "week-body";
+
+  const timeCol = document.createElement("div");
+  timeCol.className = "time-col";
+  PERIOD_TIMES.forEach(([start, end], idx) => {
+    const row = document.createElement("div");
+    row.className = "time-row";
+    row.innerHTML = `<span class="num">${idx + 1}</span><span class="start">${start}</span><span class="end">${end}</span>`;
+    timeCol.appendChild(row);
+  });
+  body.appendChild(timeCol);
+
+  const days = document.createElement("div");
+  days.className = "days";
+  for (let day = 1; day <= 7; day++) {
+    const col = document.createElement("div");
+    col.className = "day-col" + (d.dates[day - 1] === today ? " today" : "");
+    d.courses
+      .filter((c) => c.weekday === day && c.weeks.includes(state.week))
+      .forEach((c) => {
+        const span = c.end - c.start + 1;
+        const block = document.createElement("div");
+        block.className = "course";
+        block.style.top = `${(c.start - 1) * (CELL + GAP)}px`;
+        block.style.height = `${span * CELL + (span - 1) * GAP}px`;
+        block.style.background = hashColor(c.name);
+        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>`;
+        block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}`;
+        col.appendChild(block);
+      });
+    days.appendChild(col);
+  }
+  body.appendChild(days);
+  view.appendChild(body);
+}
+
+function renderToday(d) {
+  const view = $("todayView");
+  const wd = weekdayToday();
+  const list = d.courses
+    .filter((c) => c.weekday === wd && c.weeks.includes(state.week))
+    .sort((a, b) => a.start - b.start);
+  view.innerHTML = `<div class="today-meta">${isoToday()} · ${WEEKDAYS[wd]} · 第 ${state.week} 周</div>`;
+  if (!list.length) {
+    view.innerHTML += `<div class="empty">今天没有课</div>`;
+    return;
+  }
+  list.forEach((c) => {
+    const start = (PERIOD_TIMES[c.start - 1] || ["", ""])[0];
+    const end = (PERIOD_TIMES[c.end - 1] || ["", ""])[1];
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <h3>${escapeHtml(c.name)}</h3>
+      <p>${start}–${end} · ${c.start}-${c.end} 节</p>
+      <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
+      <p class="dim">周次: ${c.weeks.join(",")}</p>`;
+    view.appendChild(card);
+  });
+}
+
+function setLoading(on) {
+  $("loading").classList.toggle("hidden", !on);
+}
+
+function showError(msg) {
+  $("error").classList.remove("hidden");
+  $("errorText").textContent = msg;
+}
+
+function hideError() {
+  $("error").classList.add("hidden");
+}
+
+async function load(week) {
+  setLoading(true);
+  hideError();
+  try {
+    const res = await invoke("load_timetable", { week: week ?? null });
+    state.data = parseData(res.raw_json);
+    state.week = res.week;
+    if (week == null) state.currentWeek = res.week;
+    render();
+  } catch (err) {
+    showError(String(err));
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  $("tabWeek").classList.toggle("active", tab === "week");
+  $("tabToday").classList.toggle("active", tab === "today");
+  render();
+}
+
+async function openSettings() {
+  const st = await invoke("get_state");
+  state.settings = st;
+  $("oauthState").textContent = st.oauth_set ? "token: 已导入" : "token: 未导入";
+  $("xnm").value = st.xnm || "";
+  $("xqm").value = st.xqm || "";
+  $("oauthUrl").value = "";
+  $("settingsDialog").showModal();
+}
+
+async function boot() {
+  const st = await invoke("get_state");
+  state.settings = st;
+  if (st.cache_json) {
+    try {
+      state.data = parseData(st.cache_json);
+      state.week = st.cache_week || 1;
+      state.currentWeek = st.cache_week || 1;
+      render();
+    } catch (_) {}
+  }
+  if (!st.oauth_set) {
+    try {
+      await invoke("import_from_repo");
+      $("oauthState").textContent = "token: 已导入";
+      await load(null);
+      return;
+    } catch (err) {
+      showError("还没有 token：" + String(err));
+      openSettings();
+      return;
+    }
+  }
+  await load(null);
+}
+
+$("refresh").addEventListener("click", () => load(null));
+$("prev").addEventListener("click", () => load(Math.max(1, state.week - 1)));
+$("next").addEventListener("click", () => load(Math.min(30, state.week + 1)));
+$("current").addEventListener("click", () => {
+  if (state.week !== state.currentWeek) load(null);
+});
+$("tabWeek").addEventListener("click", () => setTab("week"));
+$("tabToday").addEventListener("click", () => setTab("today"));
+$("settings").addEventListener("click", openSettings);
+$("errorAction").addEventListener("click", openSettings);
+$("closeSettings").addEventListener("click", () => $("settingsDialog").close());
+$("saveSettings").addEventListener("click", async () => {
+  try {
+    await invoke("save_settings", {
+      oauthUrl: $("oauthUrl").value.trim(),
+      xnm: $("xnm").value.trim(),
+      xqm: $("xqm").value.trim(),
+    });
+    $("settingsDialog").close();
+    $("oauthState").textContent = "token: 已导入";
+    await load(null);
+  } catch (err) {
+    showError(String(err));
+  }
+});
+$("importRepo").addEventListener("click", async () => {
+  try {
+    const url = await invoke("import_from_repo");
+    $("oauthUrl").value = url;
+    $("oauthState").textContent = "token: 已导入";
+  } catch (err) {
+    showError(String(err));
+  }
+});
+
+boot().catch((err) => showError(String(err)));

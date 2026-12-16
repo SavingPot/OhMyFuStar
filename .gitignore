@@ -15,6 +15,9 @@ build/
 app/build/
 local.properties
 
+# Tauri
+desktop/src-tauri/target/
+
 # 抓包、dump 与导出数据（含个人信息）
 out/
 .venv-tools/

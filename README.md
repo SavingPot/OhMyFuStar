@@ -163,6 +163,24 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 - 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
 - 目前只有 debug 签名，未配置 release 签名与混淆。
 
+## 桌面端（Tauri）
+
+原生窗口，Rust 后端 + 本地网页界面，功能和手机端一致：周视图、今日、切周、学期自动识别、会话复用。
+
+```bash
+# 构建（首次会拉取 Rust 依赖，走 desktop/.cargo/config.toml 里的镜像）
+desktop/build.sh
+
+# 运行
+desktop/src-tauri/target/debug/ohmyfustar-desktop
+```
+
+首次打开点「设置 → 从项目导入」，会读取 `work/oauth37.txt`（或 logcat/抓包里的最新换票 URL）；也可以直接粘贴。
+
+- 配置和缓存存在 Tauri 的应用配置目录（`~/.config/dev.ohmyfustar.desktop/config.json`）。
+- token 失效后需要重新导入换票 URL；`JSESSIONID` 在进程内复用，重启后第一次会重新换票。
+- 同样需要校园网/VPN。
+
 ## 重新抓包流程
 
 以下情况需要重抓：`token_probe.py` 报 `expired`、想确认新接口、或要看新的 H5 页面。
