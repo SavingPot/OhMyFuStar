@@ -1,0 +1,494 @@
+package dev.ohmyfustar.app.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import dev.ohmyfustar.app.data.Course
+import dev.ohmyfustar.app.data.Timetable
+import dev.ohmyfustar.app.data.WEEKDAY_CN
+import dev.ohmyfustar.app.data.timeRange
+import java.time.LocalDate
+
+private val COURSE_COLORS = listOf(
+    Color(0xFFD7E3FF),
+    Color(0xFFFFDBCB),
+    Color(0xFFD9E7CB),
+    Color(0xFFF6D9EE),
+    Color(0xFFFFEFC2),
+    Color(0xFFCEE9E4),
+)
+
+private fun colorFor(name: String): Color =
+    COURSE_COLORS[(name.hashCode() and 0x7fffffff) % COURSE_COLORS.size]
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
+    val state by vm.state.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showPaste by rememberSaveable { mutableStateOf(false) }
+
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        result.contents?.let(vm::importToken)
+    }
+
+    fun startScan() {
+        scanLauncher.launch(
+            ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                setPrompt("扫描电脑上的 token 二维码")
+                setBeepEnabled(false)
+                setOrientationLocked(true)
+            }
+        )
+    }
+
+    LaunchedEffect(initialUrl) {
+        initialUrl?.let(vm::importToken)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(if (state.token == null) "课表" else "第 ${state.week} 周")
+                },
+                actions = {
+                    if (state.token != null) {
+                        TextButton(onClick = { vm.refresh() }) { Text("刷新") }
+                    }
+                    TextButton(onClick = { showSettings = true }) { Text("设置") }
+                },
+            )
+        }
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+        ) {
+            if (state.loading) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+
+            state.error?.let { message ->
+                Surface(color = MaterialTheme.colorScheme.errorContainer) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(message, Modifier.weight(1f), fontSize = 13.sp)
+                        if (message.contains("token")) {
+                            TextButton(onClick = { startScan() }) { Text("重新扫码") }
+                        }
+                    }
+                }
+            }
+
+            if (state.token == null) {
+                Onboarding(
+                    onScan = { startScan() },
+                    onPaste = { showPaste = true },
+                )
+            } else {
+                if (tab == 0) {
+                    WeekNav(
+                        week = state.week,
+                        onPrev = { vm.loadWeek(state.week - 1) },
+                        onNext = { vm.loadWeek(state.week + 1) },
+                        onCurrent = { vm.refresh() },
+                    )
+                }
+                TabRow(selectedTabIndex = tab) {
+                    Tab(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        text = { Text("周视图") },
+                    )
+                    Tab(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        text = { Text("今日") },
+                    )
+                }
+                val data = state.timetable
+                when {
+                    data == null -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("还没有数据，点右上角刷新", fontSize = 13.sp)
+                    }
+                    tab == 0 -> WeekGrid(data, state.week)
+                    else -> TodayList(data, state.week)
+                }
+            }
+        }
+    }
+
+    if (showSettings) {
+        SettingsDialog(
+            state = state,
+            onDismiss = { showSettings = false },
+            onSave = { xnm, xqm ->
+                vm.setSemester(xnm, xqm)
+                showSettings = false
+            },
+            onScan = {
+                showSettings = false
+                startScan()
+            },
+            onPaste = {
+                showSettings = false
+                showPaste = true
+            },
+            onClear = {
+                vm.clearToken()
+                showSettings = false
+            },
+        )
+    }
+
+    if (showPaste) {
+        PasteDialog(
+            onDismiss = { showPaste = false },
+            onSubmit = {
+                vm.importToken(it)
+                showPaste = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun Onboarding(onScan: () -> Unit, onPaste: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("导入课表", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "在电脑上运行：\n" +
+                ".venv-tools/bin/python tools/make_qr.py\n" +
+                "然后用手机扫描屏幕上的二维码。",
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth()) {
+            Text("扫码导入 token")
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onPaste, modifier = Modifier.fillMaxWidth()) {
+            Text("粘贴 URL")
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "token 只保存在本机；过期后重新扫码。",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun WeekNav(
+    week: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onCurrent: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onPrev) { Text("上一周") }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            TextButton(onClick = onCurrent) { Text("第 $week 周 · 回到本周") }
+        }
+        TextButton(onClick = onNext) { Text("下一周") }
+    }
+}
+
+@Composable
+private fun WeekGrid(timetable: Timetable, week: Int) {
+    val cell = 64.dp
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        ) {
+            Spacer(Modifier.width(26.dp))
+            for (i in 1..7) {
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(WEEKDAY_CN[i], fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        timetable.weekDates.getOrNull(i - 1)?.takeLast(5) ?: "",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.width(26.dp)) {
+                for (p in 1..12) {
+                    Box(
+                        Modifier.height(cell),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Text(
+                            "$p",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            for (day in 1..7) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(cell * 12)
+                ) {
+                    timetable.courses
+                        .filter { it.weekday == day && week in it.weeks }
+                        .forEach { course ->
+                            Surface(
+                                color = colorFor(course.name),
+                                shape = RoundedCornerShape(5.dp),
+                                modifier = Modifier
+                                    .padding(1.dp)
+                                    .offset(y = cell * (course.startPeriod - 1))
+                                    .height(cell * (course.endPeriod - course.startPeriod + 1))
+                                    .fillMaxWidth(),
+                            ) {
+                                Column(Modifier.padding(3.dp)) {
+                                    Text(
+                                        course.name,
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = Color(0xFF1B1B1F),
+                                    )
+                                    Text(
+                                        course.room,
+                                        fontSize = 9.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = Color(0xFF44464F),
+                                    )
+                                }
+                            }
+                        }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun TodayList(timetable: Timetable, week: Int) {
+    val today = LocalDate.now().dayOfWeek.value
+    val courses = timetable.courses
+        .filter { it.weekday == today && week in it.weeks }
+        .sortedBy { it.startPeriod }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+    ) {
+        Text(
+            "${LocalDate.now()} · ${WEEKDAY_CN[today]} · 第 $week 周",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        if (courses.isEmpty()) {
+            Text("今天没有课", fontSize = 15.sp)
+        } else {
+            courses.forEach { course ->
+                CourseCard(course)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CourseCard(course: Course) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                course.name,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+            )
+            Text(
+                "${timeRange(course)} · ${course.startPeriod}-${course.endPeriod} 节",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val meta = listOfNotNull(
+                course.room.takeIf { it.isNotBlank() },
+                course.teacher.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            if (meta.isNotEmpty()) {
+                Text(meta, fontSize = 12.sp)
+            }
+            Text(
+                "周次: " + course.weeks.joinToString(","),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    state: UiState,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+    onScan: () -> Unit,
+    onPaste: () -> Unit,
+    onClear: () -> Unit,
+) {
+    var xnm by remember { mutableStateOf(state.xnm) }
+    var xqm by remember { mutableStateOf(state.xqm) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("设置") },
+        text = {
+            Column {
+                Text(
+                    "token: " + if (state.token == null) "未导入" else "已导入",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = xnm,
+                    onValueChange = { xnm = it },
+                    label = { Text("学年 (xnm)") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = xqm,
+                    onValueChange = { xqm = it },
+                    label = { Text("学期 (3 / 12 / 16)") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    TextButton(onClick = onScan) { Text("扫码") }
+                    TextButton(onClick = onPaste) { Text("粘贴 URL") }
+                    TextButton(onClick = onClear) { Text("清除 token") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(xnm, xqm) }) { Text("保存") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+@Composable
+private fun PasteDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("粘贴换票 URL") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text("https://org.app.fjnu.edu.cn/workbench/...") },
+                minLines = 3,
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSubmit(text) },
+                enabled = text.isNotBlank(),
+            ) { Text("导入") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}

@@ -3,6 +3,17 @@ work/
 sources/
 tools/jadx/
 tools/*.zip
+tools/*.tar.gz
+
+# Android 构建工具链
+tools/jdk/
+tools/android-sdk/
+tools/gradle/
+tools/gradle*/
+.gradle/
+build/
+app/build/
+local.properties
 
 # 抓包、dump 与导出数据（含个人信息）
 out/

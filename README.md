@@ -17,6 +17,9 @@
 | `tools/fetch_kb.py` | 用抓到的会话查询课表，导出 JSON + ICS |
 | `tools/token_probe.py` | 探测工作台 token 是否仍有效，结果追加到日志 |
 | `tools/systemd/` | 探针的 systemd user timer 单元 |
+| `tools/make_qr.py` | 把最新换票 URL 生成二维码，供 App 扫码导入 |
+| `tools/build_app.sh` | 构建 Android APK（可加 `--install` 直接装到手机） |
+| `app/` | 原生 Android 客户端（Kotlin + Compose） |
 | `notes/` | 侦察报告、domains 映射、manifest |
 
 ## 快速结论
@@ -110,6 +113,47 @@ alias kbcheck='cd /mnt/projects/Tools/Android/OhMyFuStar && python3 tools/token_
 systemctl --user enable --now ohmyfustar-probe.timer   # 登录后每小时一次
 systemctl --user list-timers ohmyfustar-probe.timer
 ```
+
+## Android App
+
+原生客户端：周视图 + 今日课程，扫码导入 token。首次构建会自动下载 Android SDK 组件（约 1 GB）。
+
+```bash
+# 构建 debug APK
+tools/build_app.sh
+
+# 构建并安装到已连接的手机，然后启动
+tools/build_app.sh --install
+```
+
+产物：`out/ohmyfustar-debug.apk`。
+
+### 导入 token
+
+1. 电脑上生成二维码：
+
+   ```bash
+   .venv-tools/bin/python tools/make_qr.py
+   # 二维码写到 out/token-qr.png，并自动用系统看图器打开
+   ```
+
+2. 手机打开「课表」App → 扫码导入 token。
+3. token 过期时 App 会提示，重新执行第 1 步扫码即可。
+
+调试时也可以跳过扫码，直接把 URL 塞给 App：
+
+```bash
+URL=$(cat work/oauth37.txt)
+adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
+```
+
+### 说明与限制
+
+- 周次按教务返回的第 1 周周一自动推算，也可以手动切上一周/下一周。
+- 学期在「设置」里改（`xnm` / `xqm`）。
+- token 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
+- 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
+- 目前只有 debug 签名，未配置 release 签名与混淆。
 
 ## 重新抓包流程
 

@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import time as time_mod
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -45,21 +46,32 @@ PERIODS = {
 
 
 def find_oauth_url() -> str | None:
-    urls: list[str] = []
-    for path in ["work/logcat.txt"]:
-        if os.path.exists(path):
-            urls += OAUTH_RE.findall(open(path, errors="ignore").read())
-    for path in sorted(glob.glob("work/capture/*.meta.json"), key=os.path.getmtime):
+    def app37(url: str) -> bool:
+        return "appId=37" in url
+
+    # A logcat that is currently being written is the freshest source: the URL
+    # is logged every time the app opens the timetable page.
+    logcat = "work/logcat.txt"
+    if os.path.exists(logcat) and time_mod.time() - os.path.getmtime(logcat) < 900:
+        urls = [u for u in OAUTH_RE.findall(open(logcat, errors="ignore").read()) if app37(u)]
+        if urls:
+            return urls[-1]
+
+    # Otherwise the newest captured flow wins.
+    metas = sorted(glob.glob("work/capture/*.meta.json"), key=os.path.getmtime, reverse=True)
+    for path in metas:
         try:
             url = json.load(open(path)).get("url", "")
         except (json.JSONDecodeError, OSError):
             continue
-        if "getOauthCodeNew" in url:
-            urls.append(url)
+        if "getOauthCodeNew" in url and app37(url):
+            return url
+
     if os.path.exists("work/oauth37.txt"):
-        urls.append(open("work/oauth37.txt").read().strip())
-    app37 = [u for u in urls if "appId=37" in u]
-    return app37[-1] if app37 else None
+        url = open("work/oauth37.txt").read().strip()
+        if app37(url):
+            return url
+    return None
 
 
 def find_jsessionid() -> str | None:
