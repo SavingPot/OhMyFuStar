@@ -1,11 +1,14 @@
-"""mitmproxy addon: log fustar-related traffic, save text bodies.
+"""mitmproxy addon: save fustar-related traffic with full request context.
 
 Usage:
-    mitmproxy -s tools/capture.py --listen-port 8080
-    # or: mitmdump -s tools/capture.py --listen-port 8080 -w work/flows.mitm
+    mitmdump -s tools/capture.py --listen-port 8080 -w work/flows.mitm
 
-Bodies go to work/capture/<timestamp>-<host>-<path>.{json,html,txt}
-Only hosts related to the app are kept; everything else just shows in the log.
+For each matching response, writes:
+    work/capture/<ts>-<host>-<path>.meta.json   request/response metadata
+    work/capture/<ts>-<host>-<path>.<ext>       response body
+
+Only hosts related to the app are captured; note the capture contains the
+account's cookies and tokens, so work/ stays git-ignored.
 """
 import json
 import os
@@ -35,11 +38,25 @@ def response(flow: http.HTTPFlow) -> None:
     if not WANTED.search(host):
         return
     print(f"[{time.strftime('%H:%M:%S')}] {flow.request.method} {flow.request.pretty_url} -> {flow.response.status_code}")
+
     ct = flow.response.headers.get("content-type", "")
-    if not any(k in ct for k in ("json", "html", "javascript", "text/plain", "xml")):
-        return
-    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", host + urlparse(flow.request.pretty_url).path)[:120]
-    name = f"{int(time.time() * 1000)}-{safe}.{_ext_for(ct)}"
-    with open(os.path.join(OUT_DIR, name), "wb") as fh:
-        fh.write(flow.response.content)
-    print(f"    saved work/capture/{name}")
+    ts = int(time.time() * 1000)
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", host + urlparse(flow.request.pretty_url).path)[:110]
+    stem = os.path.join(OUT_DIR, f"{ts}-{safe}")
+
+    meta = {
+        "method": flow.request.method,
+        "url": flow.request.pretty_url,
+        "request_headers": dict(flow.request.headers),
+        "request_body": flow.request.get_text(strict=False)[:20000],
+        "status": flow.response.status_code,
+        "response_headers": dict(flow.response.headers),
+    }
+    with open(stem + ".meta.json", "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, ensure_ascii=False, indent=1)
+
+    if any(k in ct for k in ("json", "html", "javascript", "text/plain", "xml")):
+        ext = _ext_for(ct)
+        with open(f"{stem}.{ext}", "wb") as fh:
+            fh.write(flow.response.content)
+        print(f"    saved {os.path.basename(stem)}.{{meta.json,{ext}}}")

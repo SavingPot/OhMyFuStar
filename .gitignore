@@ -4,6 +4,10 @@ sources/
 tools/jadx/
 tools/*.zip
 
+# 抓包、dump 与导出数据（含个人信息）
+out/
+.venv-tools/
+
 # 抓包与 dump
 work/capture/
 work/dump/

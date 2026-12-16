@@ -2,7 +2,7 @@
 
 从福star（福建师范大学，`com.systoon.fushida`）中提取个人课表功能的研究项目。
 
-当前阶段：**静态侦察已完成**。结论是课表不在 APK 内，需要走动态抓取/运行时分析，详见 [notes/01-recon.md](notes/01-recon.md)。
+当前阶段：**已跑通课表数据导出**。静态侦察见 [notes/01-recon.md](notes/01-recon.md)，抓包与接口逆向见 [notes/02-timetable-api.md](notes/02-timetable-api.md)。
 
 ## 目录
 
@@ -13,7 +13,8 @@
 | `sources/` | jadx 反编译输出（不入库） |
 | `tools/recon.py` | 静态侦察：manifest、dex 统计、关键词扫描 |
 | `tools/frida-dump.js` | 运行时侦察：WebView URL、JS bridge、OkHttp 请求 |
-| `tools/capture.py` | mitmproxy addon：抓取并保存 fjnu/systoon 相关流量 |
+| `tools/capture.py` | mitmproxy addon：抓取并保存 fjnu/systoon 相关流量（含请求参数/cookie） |
+| `tools/fetch_kb.py` | 用抓到的会话查询课表，导出 JSON + ICS |
 | `notes/` | 侦察报告、domains 映射、manifest |
 
 ## 快速结论
@@ -45,10 +46,31 @@ pipx install mitmproxy
 mitmdump -s tools/capture.py --listen-port 8080
 ```
 
+## 抓包结论（动态阶段）
+
+- 课表是教务系统的 H5 微应用，不在 APK 内。入口：
+  `org.app.fjnu.edu.cn/workbench/member/app/getOauthCodeNew?...&appId=37...`
+  → `jwglxt.fjnu.edu.cn/jwglxt/auth/auth_cxKbxs.html` → 写入 `JSESSIONID`。
+- 数据接口：`POST https://jwglxt.fjnu.edu.cn/jwglxt/kbcx/xskbcxMobile_cxXsgrkb.html`
+  参数 `xnm=2026&xqm=3&kblx=1&doType=app&zs=<周次>`，课程在 `kbList`。
+- APK 的 `network_security_config` 信任用户证书（`overridePins=true`），所以**无需 root** 即可抓 HTTPS。
+- 实测一次导出：12 门课 → 148 个日历事件，ICS 可直接导入日历。
+
+## 提取课表
+
+```bash
+# 1) 手机打开「个人课表查询」，保持 mitmdump 在跑（记录一次会话）
+# 2) 电脑上执行（需在校园网内，或连学校 VPN）
+python3 tools/fetch_kb.py --week 16
+# -> out/timetable-2026-3.json  /  out/timetable-2026-3.ics
+```
+
+`JSESSIONID` 过期后重新打开一次课表即可。
+
 ## 下一步
 
-1. 动态抓包，定位课表微应用的 H5 URL 和登录态传递方式。
-2. 若被证书固定拦住，先上 frida unpinning；若课表接口有 native 签名，再考虑引入 REA 分析 `libRiskStub.so`。
-3. 摸清数据来源后，再决定产出形态（脚本 / 独立网页 / 小程序）。
+1. 会话续期：研究 `getOauthCodeNew` 之前的工作台登录态，减少手动抓包。
+2. 学期自动识别：从首页/教务页面读取当前学年学期，避免手改 `--xnm/--xqm`。
+3. 需要的话，把导出做成桌面小组件、订阅日历或本地网页。
 
 仅用于提取本人账号的课表数据，不要做成公共爬虫。
