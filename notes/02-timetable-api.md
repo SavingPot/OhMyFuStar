@@ -79,7 +79,36 @@ python3 tools/fetch_kb.py --week 16
 - `out/timetable-<xnm>-<xqm>.json`：原始响应
 - `out/timetable-<xnm>-<xqm>.ics`：每周重复展开成单次事件，可直接导入日历
 
-## 4. 限制与风险
+## 5. token 寿命探针
+
+`tools/token_probe.py` 每小时用存下的 `getOauthCodeNew` URL 换一次票，按最终落点判断 token 是否还有效，追加到 `work/token-probe.log`：
+
+```
+2026-12-16T14:27:38+08:00  ok      200   2758ms  jwglxt/kbcx/xskbcxMobile_cxTimeTableIndex.html
+```
+
+- `ok`：换票成功，落到课表页
+- `expired`：落到登录页，工作台 token 失效
+- `error` / `unknown`：网络或异常情况
+
+单次运行（cron 友好，退出码 0/2/1）：
+
+```bash
+python3 tools/token_probe.py
+python3 tools/token_probe.py --loop --interval 3600   # 常驻模式
+```
+
+已注册 systemd 用户定时器（每小时一次）：
+
+```bash
+systemctl --user list-timers ohmyfustar-probe.timer
+journalctl --user -u ohmyfustar-probe.service -n 5
+systemctl --user disable --now ohmyfustar-probe.timer   # 停止
+```
+
+测寿命期间尽量**不要打开福star 的课表**，也不要在其他设备重登，否则 token 可能被续命，测出来会偏长。观察 24 小时后看第一条 `expired` 的时间即可。
+
+## 6. 限制与风险
 
 - 工作台 token 过期后需要重新在 App 里打开一次课表；`JSESSIONID` 失效则无需人工介入。
 - `jwglxt.fjnu.edu.cn` 解析到内网 `10.136.10.20/21`，校外需先连学校 VPN。

@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly OhMyFuStar workbench token probe
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

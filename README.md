@@ -15,6 +15,8 @@
 | `tools/frida-dump.js` | 运行时侦察：WebView URL、JS bridge、OkHttp 请求 |
 | `tools/capture.py` | mitmproxy addon：抓取并保存 fjnu/systoon 相关流量（含请求参数/cookie） |
 | `tools/fetch_kb.py` | 用抓到的会话查询课表，导出 JSON + ICS |
+| `tools/token_probe.py` | 每小时探测工作台 token 是否仍有效，记录寿命 |
+| `tools/systemd/` | 探针的 systemd user timer 单元 |
 | `notes/` | 侦察报告、domains 映射、manifest |
 
 ## 快速结论
