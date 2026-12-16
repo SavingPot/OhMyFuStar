@@ -217,6 +217,12 @@ desktop/src-tauri/target/debug/ohmyfustar-desktop
 
 首次打开点「设置 → 从项目导入」，会读取 `work/oauth37.txt`（或 logcat/抓包里的最新换票 URL）；也可以直接粘贴。
 
+如果项目不在默认路径，用环境变量指定：
+
+```bash
+OHMYFUSTAR_DIR=/path/to/OhMyFuStar desktop/src-tauri/target/debug/ohmyfustar-desktop
+```
+
 设置里还有「显示二维码」：会用当前 token 生成二维码和明文 URL，手机端点「扫码导入」即可同步，token 过期时也能用它给手机换新。
 
 - 配置和缓存存在 Tauri 的应用配置目录（`~/.config/dev.ohmyfustar.desktop/config.json`）。

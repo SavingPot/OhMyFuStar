@@ -13,7 +13,14 @@ const PAGE_URL: &str =
     "https://jwglxt.fjnu.edu.cn/jwglxt/kbcx/xskbcxMobile_cxTimeTableIndex.html";
 const UA: &str =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
-const REPO_DIR: &str = "/mnt/projects/Tools/Android/OhMyFuStar";
+
+/// Where to look for work/oauth37.txt and captured traffic.
+/// Override with OHMYFUSTAR_DIR when the project lives elsewhere.
+fn repo_dir() -> PathBuf {
+    std::env::var("OHMYFUSTAR_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("/mnt/projects/Tools/Android/OhMyFuStar"))
+}
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
@@ -295,7 +302,7 @@ fn detect_semester(
 fn load_impl(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload, String> {
     let mut cfg = inner.config.lock().unwrap().clone();
     if cfg.oauth_url.is_empty() {
-        if let Some(url) = discover_oauth(Path::new(REPO_DIR)) {
+        if let Some(url) = discover_oauth(&repo_dir()) {
             cfg.oauth_url = url;
             *inner.config.lock().unwrap() = cfg.clone();
             save_config(inner, &cfg)?;
@@ -414,7 +421,7 @@ fn save_settings(
 
 #[tauri::command]
 fn import_from_repo(state: tauri::State<AppState>) -> Result<String, String> {
-    let url = discover_oauth(Path::new(REPO_DIR))
+    let url = discover_oauth(&repo_dir())
         .ok_or_else(|| "项目里没找到换票 URL，先运行抓包或打开一次课表".to_string())?;
     let inner = &state.inner;
     let mut cfg = inner.config.lock().unwrap();
