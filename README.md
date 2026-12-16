@@ -149,8 +149,8 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 ### 说明与限制
 
+- **学期自动识别**：换票后会查询候选学期的第 1 周日期，判断今天落在哪个区间；设置里留空即自动，也可以手动填 `xnm` / `xqm` 覆盖。
 - 周次按教务返回的第 1 周周一自动推算，也可以手动切上一周/下一周。
-- 学期在「设置」里改（`xnm` / `xqm`）。
 - token 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
 - 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
 - 目前只有 debug 签名，未配置 release 签名与混淆。

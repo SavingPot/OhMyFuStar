@@ -112,6 +112,7 @@ systemctl --user disable --now ohmyfustar-probe.timer   # 停止
 
 - 工作台 token 过期后需要重新在 App 里打开一次课表；`JSESSIONID` 失效则无需人工介入。
 - `jwglxt.fjnu.edu.cn` 解析到内网 `10.136.10.20/21`，校外需先连学校 VPN。
+- 课表页隐藏字段 `xnm_hide` / `xqm_hide` 指向的是页面默认学期（常常是下学期），不能直接当当前学期用；App 改成按「第 1 周周一 + 20 周」的日期区间判断。
 - 学期参数要跟当前学年匹配，跨学期后改 `--xnm/--xqm`。
 - 抓包与输出含姓名、学号、token，`work/`、`out/` 均已 gitignore，不要外发。
 - 仅用于本人账号的数据导出；不要做成多账号爬虫或对外服务。

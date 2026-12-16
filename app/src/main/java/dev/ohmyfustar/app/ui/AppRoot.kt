@@ -97,7 +97,16 @@ fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (state.token == null) "课表" else "第 ${state.week} 周")
+                    Column {
+                        Text(if (state.token == null) "课表" else "第 ${state.week} 周")
+                        if (state.detected.isNotBlank()) {
+                            Text(
+                                state.detected,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 },
                 actions = {
                     if (state.token != null) {
@@ -437,17 +446,22 @@ private fun SettingsDialog(
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    "当前学期: " + if (state.detected.isBlank()) "未识别" else state.detected,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = xnm,
                     onValueChange = { xnm = it },
-                    label = { Text("学年 (xnm)") },
+                    label = { Text("学年 xnm（留空自动识别）") },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = xqm,
                     onValueChange = { xqm = it },
-                    label = { Text("学期 (3 / 12 / 16)") },
+                    label = { Text("学期 xqm（3/12/16，留空自动）") },
                     singleLine = true,
                 )
                 Spacer(Modifier.height(8.dp))

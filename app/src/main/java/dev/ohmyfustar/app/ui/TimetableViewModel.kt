@@ -6,8 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.TimetableRepository
 import dev.ohmyfustar.app.data.TokenExpiredException
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +16,11 @@ import kotlinx.coroutines.withContext
 
 data class UiState(
     val token: String? = null,
-    val xnm: String = "2026",
-    val xqm: String = "3",
+    /** Manual semester override; blank means auto-detect. */
+    val xnm: String = "",
+    val xqm: String = "",
+    /** Detected semester label, e.g. "2026-2027 第1学期". */
+    val detected: String = "",
     val timetable: Timetable? = null,
     val week: Int = 1,
     val loading: Boolean = false,
@@ -33,8 +34,8 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(
         UiState(
             token = prefs.getString("oauth_url", null),
-            xnm = prefs.getString("xnm", "2026") ?: "2026",
-            xqm = prefs.getString("xqm", "3") ?: "3",
+            xnm = prefs.getString("sem_xnm", "") ?: "",
+            xqm = prefs.getString("sem_xqm", "") ?: "",
             week = prefs.getInt("last_week", 1),
         )
     )
@@ -57,10 +58,12 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    /** Blank values switch the app back to auto-detection. */
     fun setSemester(xnm: String, xqm: String) {
-        if (xnm.isBlank() || xqm.isBlank()) return
-        prefs.edit().putString("xnm", xnm).putString("xqm", xqm).apply()
-        _state.update { it.copy(xnm = xnm, xqm = xqm) }
+        val x = xnm.trim()
+        val q = xqm.trim()
+        prefs.edit().putString("sem_xnm", x).putString("sem_xqm", q).apply()
+        _state.update { it.copy(xnm = x, xqm = q) }
         refresh()
     }
 
@@ -87,22 +90,22 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val (data, week) = withContext(Dispatchers.IO) {
-                    if (forcedWeek != null) {
-                        repository.fetch(token, xnm, xqm, forcedWeek) to forcedWeek
-                    } else {
-                        val first = repository.fetch(token, xnm, xqm, 1)
-                        val monday = first.weekDates.firstOrNull()?.let(LocalDate::parse)
-                        val current = monday?.let {
-                            (ChronoUnit.WEEKS.between(it, LocalDate.now()).toInt() + 1)
-                                .coerceIn(1, 30)
-                        } ?: 1
-                        if (current == 1) first to 1
-                        else repository.fetch(token, xnm, xqm, current) to current
-                    }
+                val result = withContext(Dispatchers.IO) {
+                    repository.load(token, xnm, xqm, forcedWeek)
                 }
-                prefs.edit().putInt("last_week", week).apply()
-                _state.update { it.copy(timetable = data, week = week, loading = false) }
+                val label = listOfNotNull(
+                    result.timetable.year.takeIf { it.isNotBlank() },
+                    result.timetable.term.takeIf { it.isNotBlank() }?.let { "第${it}学期" },
+                ).joinToString(" ")
+                prefs.edit().putInt("last_week", result.week).apply()
+                _state.update {
+                    it.copy(
+                        timetable = result.timetable,
+                        week = result.week,
+                        loading = false,
+                        detected = label,
+                    )
+                }
             } catch (e: TokenExpiredException) {
                 _state.update {
                     it.copy(
