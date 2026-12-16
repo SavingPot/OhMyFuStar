@@ -61,6 +61,46 @@ mitmdump -s tools/capture.py --listen-port 8080
 - APK 的 `network_security_config` 信任用户证书（`overridePins=true`），所以**无需 root** 即可抓 HTTPS。
 - 实测一次导出：12 门课 → 148 个日历事件，ICS 可直接导入日历。
 
+## Token 从哪来、怎么取
+
+token 不是我们生成的，而是福star 登录后由工作台签发的，会以明文参数出现在这个请求里：
+
+```
+GET https://org.app.fjnu.edu.cn/workbench/member/app/getOauthCodeNew
+      ?token=<工作台 token>&sno=...&userId=...&orgId=2001&appId=37&state=2222&redirectUri=...
+```
+
+官方 App 打开课表时会构造它并交给 WebView，所以它同时出现在 Android 日志和网络请求里。两种取法：
+
+### 1. logcat（不需要代理和证书）
+
+```bash
+adb logcat -c
+adb logcat -v time > work/logcat.txt
+# 然后在手机上打开一次「个人课表查询」，停留几秒
+
+grep -o 'https://org.app.fjnu.edu.cn/workbench/member/app/getOauthCodeNew?[^ "]*' work/logcat.txt \
+  | tail -1 > work/oauth37.txt
+```
+
+`work/oauth37.txt` 就是后续脚本和两个客户端读取的换票 URL。
+
+### 2. mitmproxy 抓包
+
+按「重新抓包流程」启动 `tools/capture.py` 后，请求会写到 `work/capture/*.meta.json` 的 `url` 字段，脚本同样能读。
+
+### 脚本的查找顺序
+
+`tools/fetch_kb.py` 的 `find_oauth_url()`：
+
+1. 15 分钟内还在写入的 `work/logcat.txt`（取最后一条 `appId=37`）
+2. 按修改时间最新的 `work/capture/*.meta.json`
+3. 兜底的 `work/oauth37.txt`
+
+拿到 URL 后，脚本/客户端直接用它换 `JSESSIONID`，全程不接触账号密码。
+
+注意：token 等同于登录态，`work/`、`out/` 都已 gitignore；二维码和桌面配置里的明文 token 也不要外传。
+
 ## 提取课表
 
 ```bash
