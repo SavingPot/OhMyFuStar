@@ -15,7 +15,7 @@
 | `tools/frida-dump.js` | 运行时侦察：WebView URL、JS bridge、OkHttp 请求 |
 | `tools/capture.py` | mitmproxy addon：抓取并保存 fjnu/systoon 相关流量（含请求参数/cookie） |
 | `tools/fetch_kb.py` | 用抓到的会话查询课表，导出 JSON + ICS |
-| `tools/token_probe.py` | 每小时探测工作台 token 是否仍有效，记录寿命 |
+| `tools/token_probe.py` | 探测工作台 token 是否仍有效，结果追加到日志 |
 | `tools/systemd/` | 探针的 systemd user timer 单元 |
 | `notes/` | 侦察报告、domains 映射、manifest |
 
@@ -69,9 +69,51 @@ python3 tools/fetch_kb.py --week 16
 
 认证优先级：`--jsessionid` > `--oauth-url` / 自动从抓包找 `appId=37` 的换票 URL > 最新抓到的 `JSESSIONID`。
 
+## 手动测试 token
+
+定时器在本机是**关闭**的（`systemctl --user disable --now ohmyfustar-probe.timer`，linger 也保持关闭）。
+探针设计成「跑一次、记一行、退出」，手动执行即可：
+
+```bash
+cd /mnt/projects/Tools/Android/OhMyFuStar
+python3 tools/token_probe.py
+```
+
+输出示例：
+
+```
+2026-12-16T15:10:00+08:00  ok      200   2104ms  jwglxt/kbcx/xskbcxMobile_cxTimeTableIndex.html
+```
+
+- `ok`：token 还能换票，退出码 `0`
+- `expired`：token 失效，退出码 `2`
+- `error` / `unknown`：网络或异常，退出码 `1`
+
+结果追加到 `work/token-probe.log`，不会覆盖历史。建议每天固定时间跑一次：
+
+| 日志 | 含义 |
+|---|---|
+| 一直 `ok` | token 至少活了这么久，继续测到出现 `expired` |
+| 某天变 `expired` | 该行时间减去最后一次在 App 打开课表的时间 ≈ token 寿命 |
+
+更省事的写法：
+
+```bash
+alias kbcheck='cd /mnt/projects/Tools/Android/OhMyFuStar && python3 tools/token_probe.py'
+```
+
+注意：每次探测都会在教务系统侧新建一个 `JSESSIONID`，也可能被工作台算作一次活跃。低频（每天一次）测寿命影响可以忽略；高频探测则可能把 token「保活」，让结果偏长。
+
+需要恢复定时探测时：
+
+```bash
+systemctl --user enable --now ohmyfustar-probe.timer   # 登录后每小时一次
+systemctl --user list-timers ohmyfustar-probe.timer
+```
+
 ## 下一步
 
-1. token 寿命探测：确认工作台 token 能撑多久，决定是否需要全自动登录。
+1. token 寿命：每天手动跑一次 `tools/token_probe.py`，记录 `expired` 出现的时间，再决定是否需要全自动登录。
 2. 学期自动识别：从首页/教务页面读取当前学年学期，避免手改 `--xnm/--xqm`。
 3. 需要的话，把导出做成桌面小组件、订阅日历或本地网页。
 
