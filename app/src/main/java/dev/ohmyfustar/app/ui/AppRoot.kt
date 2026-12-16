@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import dev.ohmyfustar.app.data.Course
+import dev.ohmyfustar.app.data.PERIOD_TIMES
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.WEEKDAY_CN
 import dev.ohmyfustar.app.data.timeRange
@@ -285,6 +286,7 @@ private fun WeekNav(
 @Composable
 private fun WeekGrid(timetable: Timetable, week: Int) {
     val cell = 64.dp
+    val timeCol = 44.dp
     val todayIso = LocalDate.now().toString()
     val primary = MaterialTheme.colorScheme.primary
     Column(
@@ -297,7 +299,7 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
         ) {
-            Spacer(Modifier.width(26.dp))
+            Spacer(Modifier.width(timeCol))
             for (i in 1..7) {
                 val isToday = timetable.weekDates.getOrNull(i - 1) == todayIso
                 Column(
@@ -320,16 +322,28 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.width(26.dp)) {
+            Column(
+                Modifier
+                    .width(timeCol)
+                    .padding(start = 2.dp, end = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 for (p in 1..12) {
-                    Box(
+                    Column(
                         Modifier.height(cell),
-                        contentAlignment = Alignment.TopCenter,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
                             "$p",
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            PERIOD_TIMES.getOrNull(p - 1)?.first ?: "",
+                            fontSize = 8.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         )
                     }
                 }
