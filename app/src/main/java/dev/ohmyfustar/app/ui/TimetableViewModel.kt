@@ -25,6 +25,8 @@ data class UiState(
     val detected: String = "",
     val timetable: Timetable? = null,
     val week: Int = 1,
+    /** The real current week; used to hide the "回到本周" action. */
+    val currentWeek: Int = 1,
     val loading: Boolean = false,
     val error: String? = null,
 )
@@ -43,6 +45,10 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { parseTimetable(it) }.getOrNull()
             },
             week = prefs.getInt("cache_week", prefs.getInt("last_week", 1)),
+            currentWeek = prefs.getInt(
+                "cache_current_week",
+                prefs.getInt("last_week", 1),
+            ),
         )
     )
     val state = _state.asStateFlow()
@@ -111,6 +117,8 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                     result.timetable.year.takeIf { it.isNotBlank() },
                     result.timetable.term.takeIf { it.isNotBlank() }?.let { "第${it}学期" },
                 ).joinToString(" ")
+                val newCurrentWeek =
+                    if (forcedWeek == null) result.week else _state.value.currentWeek
                 prefs.edit()
                     .putString("cache_xnm", result.semester.xnm)
                     .putString("cache_xqm", result.semester.xqm)
@@ -118,12 +126,14 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                     .putString("cache_json", result.raw)
                     .putString("cache_detected", label)
                     .putInt("cache_week", result.week)
+                    .putInt("cache_current_week", newCurrentWeek)
                     .putInt("last_week", result.week)
                     .apply()
                 _state.update {
                     it.copy(
                         timetable = result.timetable,
                         week = result.week,
+                        currentWeek = newCurrentWeek,
                         loading = false,
                         detected = label,
                     )

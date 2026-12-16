@@ -151,6 +151,7 @@ fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
                 if (tab == 0) {
                     WeekNav(
                         week = state.week,
+                        currentWeek = state.currentWeek,
                         onPrev = { vm.loadWeek(state.week - 1) },
                         onNext = { vm.loadWeek(state.week + 1) },
                         onCurrent = { vm.refresh() },
@@ -256,6 +257,7 @@ private fun Onboarding(onScan: () -> Unit, onPaste: () -> Unit) {
 @Composable
 private fun WeekNav(
     week: Int,
+    currentWeek: Int,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onCurrent: () -> Unit,
@@ -268,7 +270,11 @@ private fun WeekNav(
     ) {
         TextButton(onClick = onPrev) { Text("上一周") }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            TextButton(onClick = onCurrent) { Text("第 $week 周 · 回到本周") }
+            if (week == currentWeek) {
+                Text("第 $week 周", fontSize = 14.sp)
+            } else {
+                TextButton(onClick = onCurrent) { Text("第 $week 周 · 回到本周") }
+            }
         }
         TextButton(onClick = onNext) { Text("下一周") }
     }
