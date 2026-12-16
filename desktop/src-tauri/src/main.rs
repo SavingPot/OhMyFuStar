@@ -1,18 +1,27 @@
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use chrono::{Days, Local, NaiveDate};
+use chrono::{Datelike, Days, Local, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::Manager;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Emitter, Manager, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
 
 const ENDPOINT: &str = "https://jwglxt.fjnu.edu.cn/jwglxt/kbcx/xskbcxMobile_cxXsgrkb.html";
 const PAGE_URL: &str =
     "https://jwglxt.fjnu.edu.cn/jwglxt/kbcx/xskbcxMobile_cxTimeTableIndex.html";
 const UA: &str =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
+
+const PERIOD_START: [&str; 12] = [
+    "08:20", "09:15", "10:20", "11:15", "14:00", "14:55",
+    "15:50", "16:45", "18:30", "19:25", "20:20", "21:15",
+];
 
 /// Where to look for work/oauth37.txt and captured traffic.
 /// Override with OHMYFUSTAR_DIR when the project lives elsewhere.
@@ -35,6 +44,11 @@ struct Config {
     cache_sem_xqm: String,
     cache_detected: String,
     cache_time: u64,
+    reminder_enabled: bool,
+    reminder_first: i64,
+    reminder_second: i64,
+    reminder_fired: Vec<String>,
+    autostart: bool,
 }
 
 impl Default for Config {
@@ -50,6 +64,11 @@ impl Default for Config {
             cache_sem_xqm: String::new(),
             cache_detected: String::new(),
             cache_time: 0,
+            reminder_enabled: true,
+            reminder_first: 45,
+            reminder_second: 23,
+            reminder_fired: Vec::new(),
+            autostart: true,
         }
     }
 }
@@ -60,6 +79,7 @@ struct Inner {
     config_path: PathBuf,
     session_ready: Mutex<bool>,
     page_html: Mutex<String>,
+    tray_available: Mutex<bool>,
 }
 
 #[derive(Clone)]
@@ -76,6 +96,11 @@ struct StatePayload {
     cache_json: String,
     cache_week: u32,
     cache_time: u64,
+    reminder_enabled: bool,
+    reminder_first: i64,
+    reminder_second: i64,
+    autostart: bool,
+    tray_available: bool,
 }
 
 #[derive(Serialize)]
@@ -93,6 +118,298 @@ enum QueryError {
 fn save_config(inner: &Inner, cfg: &Config) -> Result<(), String> {
     let text = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
     fs::write(&inner.config_path, text).map_err(|e| e.to_string())
+}
+
+struct Occurrence {
+    name: String,
+    room: String,
+    start: NaiveDateTime,
+    key: String,
+}
+
+fn parse_weeks(zcd: &str) -> BTreeSet<i64> {
+    let cleaned = zcd
+        .replace('周', "")
+        .replace(['(', ')', '（', '）'], "");
+    let mut out = BTreeSet::new();
+    for raw in cleaned.split([',', '，', '、']) {
+        let mut token = raw.trim();
+        if token.is_empty() {
+            continue;
+        }
+        let mut parity: Option<bool> = None;
+        if let Some(rest) = token.strip_suffix('单') {
+            parity = Some(true);
+            token = rest.trim();
+        } else if let Some(rest) = token.strip_suffix('双') {
+            parity = Some(false);
+            token = rest.trim();
+        }
+        if let Some((a, b)) = token.split_once('-') {
+            if let (Ok(a), Ok(b)) = (a.trim().parse::<i64>(), b.trim().parse::<i64>()) {
+                for week in a..=b {
+                    if parity == Some(true) && week % 2 == 0 {
+                        continue;
+                    }
+                    if parity == Some(false) && week % 2 == 1 {
+                        continue;
+                    }
+                    out.insert(week);
+                }
+            }
+        } else if let Ok(week) = token.parse::<i64>() {
+            out.insert(week);
+        }
+    }
+    out
+}
+
+fn parse_start_period(jcs: &str) -> Option<i64> {
+    let prefix: String = jcs
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '-')
+        .collect();
+    match prefix.split_once('-') {
+        Some((a, _)) => a.parse().ok(),
+        None => prefix.parse().ok(),
+    }
+}
+
+fn build_occurrences(cfg: &Config, today: NaiveDate) -> Vec<Occurrence> {
+    let Ok(json) = serde_json::from_str::<Value>(&cfg.cache_json) else {
+        return Vec::new();
+    };
+    let Ok(week1) = NaiveDate::parse_from_str(&cfg.cache_week1, "%Y-%m-%d") else {
+        return Vec::new();
+    };
+    let Some(list) = json.get("kbList").and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+
+    let mut result = Vec::new();
+    for offset in 0..7i64 {
+        let date = today + chrono::Duration::days(offset);
+        let week = date.signed_duration_since(week1).num_days() / 7 + 1;
+        if !(1..=30).contains(&week) {
+            continue;
+        }
+        let weekday = date.weekday().number_from_monday() as i64;
+        for course in list {
+            if course.get("xqj").and_then(|v| v.as_i64()) != Some(weekday) {
+                continue;
+            }
+            let zcd = course.get("zcd").and_then(|v| v.as_str()).unwrap_or("");
+            if !parse_weeks(zcd).contains(&week) {
+                continue;
+            }
+            let jcs = course.get("jcs").and_then(|v| v.as_str()).unwrap_or("");
+            let Some(start_period) = parse_start_period(jcs) else {
+                continue;
+            };
+            let Some(hhmm) = PERIOD_START.get((start_period - 1) as usize) else {
+                continue;
+            };
+            let Ok(time) =
+                NaiveTime::parse_from_str(&format!("{}:00", hhmm), "%H:%M:%S")
+            else {
+                continue;
+            };
+            let name = course
+                .get("kcmc")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let room = course
+                .get("cdmc")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            result.push(Occurrence {
+                key: format!("{}|{}|{}", date, name, start_period),
+                start: NaiveDateTime::new(date, time),
+                name,
+                room,
+            });
+        }
+    }
+    result
+}
+
+fn reminder_body(occurrence: &Occurrence) -> String {
+    if occurrence.room.is_empty() {
+        occurrence.name.clone()
+    } else {
+        format!("{} · {}", occurrence.name, occurrence.room)
+    }
+}
+
+fn send_notification(app: &tauri::AppHandle, title: &str, body: &str) {
+    if let Err(err) = app.notification().builder().title(title).body(body).show() {
+        eprintln!("[notify] {err}");
+    }
+}
+
+fn check_reminders(app: &tauri::AppHandle) {
+    let state = app.state::<AppState>();
+    let cfg = state.inner.config.lock().unwrap().clone();
+    if !cfg.reminder_enabled {
+        return;
+    }
+
+    let today = Local::now().date_naive();
+    let now = Local::now().naive_local();
+
+    let mut slots = vec![cfg.reminder_first, cfg.reminder_second];
+    slots.retain(|value| (1..=180).contains(value));
+    slots.sort_unstable_by(|a, b| b.cmp(a));
+    slots.dedup();
+    if slots.is_empty() {
+        return;
+    }
+
+    let today_text = today.to_string();
+    let mut fired: HashSet<String> = cfg.reminder_fired.iter().cloned().collect();
+    fired.retain(|key| key.get(0..10).map_or(false, |date| date >= today_text.as_str()));
+
+    let occurrences = build_occurrences(&cfg, today);
+    let future: Vec<&Occurrence> = occurrences.iter().filter(|o| o.start > now).collect();
+
+    for occurrence in &future {
+        let remaining = (occurrence.start - now).num_minutes();
+        if remaining <= 0 {
+            continue;
+        }
+        let missed: Vec<i64> = slots
+            .iter()
+            .copied()
+            .filter(|slot| remaining <= *slot)
+            .collect();
+        if missed.is_empty() {
+            continue;
+        }
+        let catch_key = format!("{}|catchup", occurrence.key);
+        if fired.contains(&catch_key) {
+            continue;
+        }
+        send_notification(
+            app,
+            &format!("还有 {} 分钟上课", remaining),
+            &reminder_body(occurrence),
+        );
+        fired.insert(catch_key);
+        for slot in missed {
+            fired.insert(format!("{}|{}", occurrence.key, slot));
+        }
+    }
+
+    for occurrence in &future {
+        for slot in &slots {
+            let trigger = occurrence.start - chrono::Duration::minutes(*slot);
+            if now < trigger || now >= occurrence.start {
+                continue;
+            }
+            let key = format!("{}|{}", occurrence.key, slot);
+            if fired.contains(&key) {
+                continue;
+            }
+            send_notification(
+                app,
+                &format!("{} 分钟后上课", slot),
+                &reminder_body(occurrence),
+            );
+            fired.insert(key);
+        }
+    }
+
+    let inner = &state.inner;
+    let mut cfg = inner.config.lock().unwrap();
+    let mut fired_vec: Vec<String> = fired.into_iter().collect();
+    fired_vec.sort();
+    if cfg.reminder_fired != fired_vec {
+        cfg.reminder_fired = fired_vec;
+        let _ = save_config(inner, &cfg);
+    }
+}
+
+fn start_reminder_loop(app: tauri::AppHandle) {
+    std::thread::spawn(move || loop {
+        check_reminders(&app);
+        std::thread::sleep(Duration::from_secs(30));
+    });
+}
+
+fn autostart_path() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .map(|home| PathBuf::from(home).join(".config/autostart/ohmyfustar.desktop"))
+}
+
+fn set_autostart(enabled: bool) -> Result<(), String> {
+    let path = autostart_path().ok_or("无法确定 HOME")?;
+    if enabled {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let content = format!(
+            "[Desktop Entry]\nType=Application\nName=OhMyFuStar\nComment=课前提醒\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            exe.display()
+        );
+        fs::write(&path, content).map_err(|e| e.to_string())
+    } else {
+        if path.exists() {
+            fs::remove_file(&path).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+}
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
+    let show = MenuItem::with_id(app, "show", "显示窗口", true, None::<&str>)
+        .map_err(|e| e.to_string())?;
+    let today = MenuItem::with_id(app, "today", "今日课程", true, None::<&str>)
+        .map_err(|e| e.to_string())?;
+    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)
+        .map_err(|e| e.to_string())?;
+    let menu = Menu::with_items(app, &[&show, &today, &quit]).map_err(|e| e.to_string())?;
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .ok_or("缺少窗口图标")?;
+
+    TrayIconBuilder::new()
+        .icon(icon)
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show" => show_main(app),
+            "today" => {
+                show_main(app);
+                let _ = app.emit("open-tab", "today");
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main(tray.app_handle());
+            }
+        })
+        .build(app)
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 fn discover_oauth(dir: &Path) -> Option<String> {
@@ -390,6 +707,11 @@ fn get_state(state: tauri::State<AppState>) -> StatePayload {
         cache_json: cfg.cache_json,
         cache_week: cfg.cache_week,
         cache_time: cfg.cache_time,
+        reminder_enabled: cfg.reminder_enabled,
+        reminder_first: cfg.reminder_first,
+        reminder_second: cfg.reminder_second,
+        autostart: cfg.autostart,
+        tray_available: *state.inner.tray_available.lock().unwrap(),
     }
 }
 
@@ -417,6 +739,27 @@ fn save_settings(
     cfg.xnm = xnm.trim().to_string();
     cfg.xqm = xqm.trim().to_string();
     save_config(inner, &cfg)
+}
+
+#[tauri::command]
+fn save_reminder_settings(
+    state: tauri::State<AppState>,
+    enabled: bool,
+    first: i64,
+    second: i64,
+    autostart: bool,
+) -> Result<(), String> {
+    let inner = &state.inner;
+    {
+        let mut cfg = inner.config.lock().unwrap();
+        cfg.reminder_enabled = enabled;
+        cfg.reminder_first = first.clamp(1, 180);
+        cfg.reminder_second = second.clamp(1, 180);
+        cfg.autostart = autostart;
+        save_config(inner, &cfg)?;
+    }
+    set_autostart(autostart)?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -499,6 +842,7 @@ fn headless() {
         config_path: path,
         session_ready: Mutex::new(false),
         page_html: Mutex::new(String::new()),
+        tray_available: Mutex::new(false),
     });
     match load_impl(&inner, None) {
         Ok(payload) => println!(
@@ -523,8 +867,19 @@ fn main() {
         return;
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .on_page_load(|_webview, payload| {
             eprintln!("[page] {} {:?}", payload.url(), payload.event());
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.app_handle().state::<AppState>();
+                let tray_available = *state.inner.tray_available.lock().unwrap();
+                if tray_available {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .setup(|app| {
             let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
@@ -549,14 +904,33 @@ fn main() {
                     config_path,
                     session_ready: Mutex::new(false),
                     page_html: Mutex::new(String::new()),
+                    tray_available: Mutex::new(false),
                 }),
             });
+
+            let tray_ok = match setup_tray(app.handle()) {
+                Ok(()) => true,
+                Err(err) => {
+                    eprintln!("[tray] {err}");
+                    false
+                }
+            };
+            {
+                let state = app.state::<AppState>();
+                *state.inner.tray_available.lock().unwrap() = tray_ok;
+                let autostart = state.inner.config.lock().unwrap().autostart;
+                if let Err(err) = set_autostart(autostart) {
+                    eprintln!("[autostart] {err}");
+                }
+            }
+            start_reminder_loop(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_state,
             load_timetable,
             save_settings,
+            save_reminder_settings,
             import_from_repo,
             token_qr,
             log_from_js

@@ -260,6 +260,13 @@ async function openSettings() {
   $("oauthState").textContent = st.oauth_set ? "token: 已导入" : "token: 未导入";
   $("xnm").value = st.xnm || "";
   $("xqm").value = st.xqm || "";
+  $("reminderEnabled").checked = st.reminder_enabled;
+  $("reminderFirst").value = st.reminder_first;
+  $("reminderSecond").value = st.reminder_second;
+  $("autostart").checked = st.autostart;
+  $("reminderHint").textContent = st.tray_available
+    ? "关闭窗口会隐藏到托盘；退出托盘后不再提醒。"
+    : "当前环境没有托盘，关闭窗口会直接退出。";
   $("oauthUrl").value = "";
   $("qrPanel").classList.add("hidden");
   $("qrSvg").innerHTML = "";
@@ -311,6 +318,12 @@ $("saveSettings").addEventListener("click", async () => {
       oauthUrl: $("oauthUrl").value.trim(),
       xnm: $("xnm").value.trim(),
       xqm: $("xqm").value.trim(),
+    });
+    await invoke("save_reminder_settings", {
+      enabled: $("reminderEnabled").checked,
+      first: parseInt($("reminderFirst").value || "45", 10),
+      second: parseInt($("reminderSecond").value || "23", 10),
+      autostart: $("autostart").checked,
     });
     $("settingsDialog").close();
     $("oauthState").textContent = "token: 已导入";
@@ -366,3 +379,9 @@ $("showQr").addEventListener("click", async () => {
 });
 
 boot().catch((err) => showError(String(err)));
+
+if (window.__TAURI__?.event?.listen) {
+  window.__TAURI__.event.listen("open-tab", (event) => {
+    if (event.payload === "today") setTab("today");
+  });
+}

@@ -1,6 +1,13 @@
 package dev.ohmyfustar.app.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -43,13 +51,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import androidx.core.content.ContextCompat
 import dev.ohmyfustar.app.data.Course
 import dev.ohmyfustar.app.data.PERIOD_TIMES
 import dev.ohmyfustar.app.data.Timetable
@@ -71,7 +83,15 @@ private fun colorFor(name: String): Color =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
+fun AppRoot(
+    vm: TimetableViewModel,
+    initialUrl: String? = null,
+    initialTab: String? = null,
+) {
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {}
     val state by vm.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +114,10 @@ fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
 
     LaunchedEffect(initialUrl) {
         initialUrl?.let(vm::importToken)
+    }
+
+    LaunchedEffect(initialTab) {
+        if (initialTab == "today") tab = 1
     }
 
     Scaffold(
@@ -191,8 +215,17 @@ fun AppRoot(vm: TimetableViewModel, initialUrl: String? = null) {
         SettingsDialog(
             state = state,
             onDismiss = { showSettings = false },
-            onSave = { xnm, xqm ->
+            onSave = { xnm, xqm, reminderEnabled, reminderFirst, reminderSecond ->
+                if (reminderEnabled && Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 vm.setSemester(xnm, xqm)
+                vm.saveReminderSettings(reminderEnabled, reminderFirst, reminderSecond)
                 showSettings = false
             },
             onScan = {
@@ -481,13 +514,17 @@ private fun CourseCard(course: Course) {
 private fun SettingsDialog(
     state: UiState,
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, Boolean, Int, Int) -> Unit,
     onScan: () -> Unit,
     onPaste: () -> Unit,
     onClear: () -> Unit,
 ) {
     var xnm by remember { mutableStateOf(state.xnm) }
     var xqm by remember { mutableStateOf(state.xqm) }
+    var reminderEnabled by remember { mutableStateOf(state.reminderEnabled) }
+    var reminderFirst by remember { mutableStateOf(state.reminderFirst.toString()) }
+    var reminderSecond by remember { mutableStateOf(state.reminderSecond.toString()) }
+    val context = LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -518,6 +555,57 @@ private fun SettingsDialog(
                     singleLine = true,
                 )
                 Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("课前提醒", fontWeight = FontWeight.Medium)
+                        Text(
+                            "默认 45 / 23 分钟，可修改",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = reminderEnabled,
+                        onCheckedChange = { reminderEnabled = it },
+                    )
+                }
+                Row {
+                    OutlinedTextField(
+                        value = reminderFirst,
+                        onValueChange = { reminderFirst = it.filter { ch -> ch.isDigit() }.take(3) },
+                        label = { Text("提前 1（分）") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedTextField(
+                        value = reminderSecond,
+                        onValueChange = { reminderSecond = it.filter { ch -> ch.isDigit() }.take(3) },
+                        label = { Text("提前 2（分）") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+                Text(
+                    "提醒需要通知权限；精确触发还需要「闹钟与提醒」权限。",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (Build.VERSION.SDK_INT >= 31) {
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        }
+                    }) { Text("精确提醒权限") }
+                }
+                Spacer(Modifier.height(8.dp))
                 Row {
                     TextButton(onClick = onScan) { Text("扫码") }
                     TextButton(onClick = onPaste) { Text("粘贴 URL") }
@@ -526,7 +614,13 @@ private fun SettingsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(xnm, xqm) }) { Text("保存") }
+            TextButton(onClick = {
+                val first = reminderFirst.toIntOrNull()?.coerceIn(1, 180)
+                    ?: state.reminderFirst
+                val second = reminderSecond.toIntOrNull()?.coerceIn(1, 180)
+                    ?: state.reminderSecond
+                onSave(xnm, xqm, reminderEnabled, first, second)
+            }) { Text("保存") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }

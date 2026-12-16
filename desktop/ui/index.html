@@ -69,6 +69,26 @@
           <input id="xqm" placeholder="3 / 12 / 16" />
         </label>
       </div>
+
+      <div class="reminder-block">
+        <label class="check">
+          <input type="checkbox" id="reminderEnabled" />
+          课前提醒
+        </label>
+        <div class="row">
+          <label class="field">提前 1（分）
+            <input id="reminderFirst" inputmode="numeric" />
+          </label>
+          <label class="field">提前 2（分）
+            <input id="reminderSecond" inputmode="numeric" />
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="autostart" />
+          开机自启（托盘常驻）
+        </label>
+        <p class="hint" id="reminderHint">关闭窗口会隐藏到托盘；提醒需要应用保持运行。</p>
+      </div>
       <div class="dialog-actions">
         <button type="button" id="importRepo">从项目导入</button>
         <button type="button" id="closeSettings">取消</button>

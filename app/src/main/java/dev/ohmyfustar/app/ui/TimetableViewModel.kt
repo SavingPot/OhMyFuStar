@@ -9,6 +9,7 @@ import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.TimetableRepository
 import dev.ohmyfustar.app.data.TokenExpiredException
 import dev.ohmyfustar.app.data.parseTimetable
+import dev.ohmyfustar.app.reminder.ReminderScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,6 +31,9 @@ data class UiState(
     val week: Int = 1,
     /** The real current week; used to hide the "回到本周" action. */
     val currentWeek: Int = 1,
+    val reminderEnabled: Boolean = true,
+    val reminderFirst: Int = 45,
+    val reminderSecond: Int = 23,
     val loading: Boolean = false,
     val error: String? = null,
 )
@@ -61,6 +65,9 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                 "cache_current_week",
                 prefs.getInt("last_week", 1),
             ),
+            reminderEnabled = prefs.getBoolean(ReminderScheduler.KEY_ENABLED, true),
+            reminderFirst = prefs.getInt(ReminderScheduler.KEY_FIRST, 45),
+            reminderSecond = prefs.getInt(ReminderScheduler.KEY_SECOND, 23),
         )
     )
     val state = _state.asStateFlow()
@@ -71,6 +78,26 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         val token = _state.value.token
         val fresh = System.currentTimeMillis() - prefs.getLong("cache_time", 0L) < 10 * 60_000L
         if (token != null && !fresh) refresh()
+        ReminderScheduler.reschedule(getApplication(), catchUp = true)
+    }
+
+    fun saveReminderSettings(enabled: Boolean, first: Int, second: Int) {
+        val a = first.coerceIn(1, 180)
+        val b = second.coerceIn(1, 180)
+        prefs.edit()
+            .putBoolean(ReminderScheduler.KEY_ENABLED, enabled)
+            .putInt(ReminderScheduler.KEY_FIRST, a)
+            .putInt(ReminderScheduler.KEY_SECOND, b)
+            .apply()
+        _state.update {
+            it.copy(
+                reminderEnabled = enabled,
+                reminderFirst = a,
+                reminderSecond = b,
+            )
+        }
+        if (enabled) ReminderScheduler.ensureChannel(getApplication())
+        ReminderScheduler.reschedule(getApplication(), catchUp = true)
     }
 
     fun importToken(url: String) {
@@ -107,6 +134,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(token = null, timetable = null, detected = "", error = null)
         }
+        ReminderScheduler.reschedule(getApplication(), catchUp = false)
     }
 
     fun refresh() {
@@ -164,6 +192,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                         detected = label,
                     )
                 }
+                ReminderScheduler.reschedule(getApplication(), catchUp = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TokenExpiredException) {

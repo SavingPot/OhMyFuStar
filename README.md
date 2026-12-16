@@ -198,6 +198,7 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 ### 说明与限制
 
 - **学期自动识别**：换票后会查询候选学期的第 1 周日期，判断今天落在哪个区间；设置里留空即自动，也可以手动填 `xnm` / `xqm` 覆盖。
+- **课前提醒**：默认课前 45 / 23 分钟，可在设置里修改；需要通知权限，精确触发还需要「闹钟和提醒」权限，MIUI 建议允许自启动。
 - 周次按教务返回的第 1 周周一自动推算，也可以手动切上一周/下一周。
 - token 与教务会话 cookie 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
 - 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
@@ -205,7 +206,7 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 ## 桌面端（Tauri）
 
-原生窗口，Rust 后端 + 本地网页界面，功能和手机端一致：周视图、今日、切周、学期自动识别、会话复用。
+原生窗口，Rust 后端 + 本地网页界面，功能和手机端一致：周视图、今日、切周、学期自动识别、会话复用、课前提醒（托盘常驻）。
 
 快捷键：`←` / `→` 或 `H` / `L` 切换周，`Tab` 切换周视图/今日。
 
@@ -229,6 +230,7 @@ OHMYFUSTAR_DIR=/path/to/OhMyFuStar desktop/src-tauri/target/debug/ohmyfustar-des
 
 - 配置和缓存存在 Tauri 的应用配置目录（`~/.config/dev.ohmyfustar.desktop/config.json`）。
 - token 失效后需要重新导入换票 URL；`JSESSIONID` 在进程内复用，重启后第一次会重新换票。
+- 课前提醒依赖托盘常驻：关闭窗口会隐藏到托盘，退出托盘后不再提醒；开机自启默认开启。
 - 同样需要校园网/VPN。
 
 ## 重新抓包流程
