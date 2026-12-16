@@ -1,6 +1,8 @@
 package dev.ohmyfustar.app.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -283,6 +285,8 @@ private fun WeekNav(
 @Composable
 private fun WeekGrid(timetable: Timetable, week: Int) {
     val cell = 64.dp
+    val todayIso = LocalDate.now().toString()
+    val primary = MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .fillMaxSize()
@@ -295,15 +299,22 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
         ) {
             Spacer(Modifier.width(26.dp))
             for (i in 1..7) {
+                val isToday = timetable.weekDates.getOrNull(i - 1) == todayIso
                 Column(
                     Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(WEEKDAY_CN[i], fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        WEEKDAY_CN[i],
+                        fontSize = 12.sp,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isToday) primary else MaterialTheme.colorScheme.onSurface,
+                    )
                     Text(
                         timetable.weekDates.getOrNull(i - 1)?.takeLast(5) ?: "",
                         fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isToday) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -324,10 +335,23 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                 }
             }
             for (day in 1..7) {
+                val isToday = timetable.weekDates.getOrNull(day - 1) == todayIso
                 Box(
                     Modifier
                         .weight(1f)
                         .height(cell * 12)
+                        .then(
+                            if (isToday) {
+                                Modifier
+                                    .background(
+                                        primary.copy(alpha = 0.06f),
+                                        RoundedCornerShape(8.dp),
+                                    )
+                                    .border(1.5.dp, primary, RoundedCornerShape(8.dp))
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
                     timetable.courses
                         .filter { it.weekday == day && week in it.weeks }
