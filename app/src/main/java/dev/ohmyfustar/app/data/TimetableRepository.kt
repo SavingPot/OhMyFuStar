@@ -32,16 +32,24 @@ data class LoadResult(
     val timetable: Timetable,
     val semester: Semester,
     val week: Int,
+    /** Monday of week 1, ISO date; cached to skip re-detection later. */
+    val week1: String,
+    /** Raw JSON of the final query, cached for instant startup. */
+    val raw: String,
 )
+
+private data class QueryResult(val timetable: Timetable, val raw: String)
 
 class TimetableRepository {
     private val cookieStore = mutableListOf<Cookie>()
     private val lock = Any()
 
+    /** True after a successful OAuth GET; lets refreshes skip the 3s redirect chain. */
+    private var sessionReady = false
+
     private val cookieJar = object : CookieJar {
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
             synchronized(lock) {
-                Log.d(TAG, "cookie save ${url.host}: " + cookies.joinToString(",") { it.name })
                 for (cookie in cookies) {
                     cookieStore.removeAll {
                         it.name == cookie.name &&
@@ -67,81 +75,91 @@ class TimetableRepository {
         .build()
 
     /**
-     * Opens a jwglxt session from the workbench OAuth URL, detects the current
-     * semester from the timetable page, then loads the requested/current week.
+     * Loads a week.
      *
-     * Empty [xnm]/[xqm] mean auto-detect; non-empty values act as an override.
+     * Fast path: cached semester still covers today and the session cookie is
+     * alive -> a single POST, ~0.4s instead of the 3s OAuth redirect chain.
+     * Empty [xnmOverride]/[xqmOverride] mean auto-detect.
      */
     fun load(
         oauthUrl: String,
         xnmOverride: String,
         xqmOverride: String,
         forcedWeek: Int?,
+        cachedXnm: String,
+        cachedXqm: String,
+        cachedWeek1: String,
     ): LoadResult {
-        val html = openSession(oauthUrl)
-        val pageSemester = parseSemester(html)
-        Log.d(TAG, "page semester=${pageSemester.xnm}/${pageSemester.xqm}")
-
+        val today = LocalDate.now()
         val override = if (xnmOverride.isNotBlank() && xqmOverride.isNotBlank()) {
             Semester(xnmOverride.trim(), xqmOverride.trim())
         } else {
             null
         }
 
-        if (override != null) {
-            if (forcedWeek != null) {
-                return LoadResult(query(override, forcedWeek), override, forcedWeek)
+        val cached = parseCached(cachedXnm, cachedXqm, cachedWeek1)
+        val cacheMatches = cached != null &&
+            (override == null ||
+                (override.xnm == cached.first.xnm && override.xqm == cached.first.xqm)) &&
+            !today.isBefore(cached.second) &&
+            today.isBefore(cached.second.plusWeeks(20))
+
+        var semester: Semester
+        var week1: LocalDate
+        var preFetched: QueryResult? = null
+
+        if (cacheMatches) {
+            semester = override ?: cached!!.first
+            week1 = cached!!.second
+            Log.d(TAG, "cache hit ${semester.xnm}/${semester.xqm} week1=$week1")
+        } else if (override != null) {
+            semester = override
+            preFetched = queryWithRetry(oauthUrl, semester, 1)
+            week1 = mondayOf(preFetched.timetable) ?: today
+        } else {
+            val html = openSession(oauthUrl)
+            val page = parseSemester(html)
+            val detected = detectByDate(page)
+            if (detected != null) {
+                semester = detected.first
+                preFetched = detected.second
+            } else {
+                semester = page
+                preFetched = queryWithRetry(oauthUrl, semester, 1)
             }
-            return finishWeek(query(override, 1), override)
+            week1 = mondayOf(preFetched.timetable) ?: today
+            Log.d(TAG, "detected ${semester.xnm}/${semester.xqm} week1=$week1")
         }
 
-        val detected = detectByDate(pageSemester)
-        val semester = detected?.first ?: pageSemester
-        if (forcedWeek != null) {
-            return LoadResult(query(semester, forcedWeek), semester, forcedWeek)
+        val week = forcedWeek
+            ?: ((ChronoUnit.WEEKS.between(week1, today).toInt() + 1).coerceIn(1, 30))
+
+        val data = if (forcedWeek == null && week == 1 && preFetched != null) {
+            preFetched!!
+        } else {
+            queryWithRetry(oauthUrl, semester, week)
         }
-        val first = detected?.second ?: query(semester, 1)
-        return finishWeek(first, semester)
+
+        return LoadResult(
+            timetable = data.timetable,
+            semester = semester,
+            week = week,
+            week1 = week1.toString(),
+            raw = data.raw,
+        )
     }
 
-    /**
-     * The page's hidden xnm/xqm point at the default (often next) semester.
-     * Pick the candidate whose week 1 range actually contains today.
-     */
-    private fun detectByDate(page: Semester): Pair<Semester, Timetable>? {
-        val today = LocalDate.now()
-        val nextYear = page.xnm.toIntOrNull()?.plus(1)?.toString()
-        val candidates = buildList {
-            add(page)
-            add(Semester(page.xnm, "3"))
-            add(Semester(page.xnm, "12"))
-            add(Semester(page.xnm, "16"))
-            if (nextYear != null) add(Semester(nextYear, "3"))
-        }.distinct()
-
-        for (candidate in candidates) {
-            val timetable = runCatching { query(candidate, 1) }.getOrNull() ?: continue
-            val monday = timetable.weekDates.firstOrNull()
-                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                ?: continue
-            if (!today.isBefore(monday) && today.isBefore(monday.plusWeeks(20))) {
-                Log.d(TAG, "detected semester by date: ${candidate.xnm}/${candidate.xqm}")
-                return candidate to timetable
-            }
-        }
-        return null
+    private fun parseCached(xnm: String, xqm: String, week1: String): Pair<Semester, LocalDate>? {
+        if (xnm.isBlank() || xqm.isBlank() || week1.isBlank()) return null
+        val monday = runCatching { LocalDate.parse(week1) }.getOrNull() ?: return null
+        return Semester(xnm, xqm) to monday
     }
 
-    private fun finishWeek(first: Timetable, semester: Semester): LoadResult {
-        val monday = first.weekDates.firstOrNull()?.let(LocalDate::parse)
-        val week = monday
-            ?.let { (ChronoUnit.WEEKS.between(it, LocalDate.now()).toInt() + 1).coerceIn(1, 30) }
-            ?: 1
-        val data = if (week == 1) first else query(semester, week)
-        return LoadResult(data, semester, week)
-    }
+    private fun mondayOf(timetable: Timetable): LocalDate? =
+        timetable.weekDates.firstOrNull()
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-    /** GET the OAuth URL, following redirects, and return the final page HTML. */
+    /** GET the OAuth URL, following redirects; returns the final page HTML. */
     private fun openSession(oauthUrl: String): String {
         val request = Request.Builder().url(oauthUrl).header("User-Agent", UA).build()
         client.newCall(request).execute().use { response ->
@@ -153,11 +171,24 @@ class TimetableRepository {
                     "redirect -> ${finalUrl.host}${finalUrl.encodedPath} (${response.code})"
                 )
             }
+            sessionReady = true
             return response.body?.string().orEmpty()
         }
     }
 
-    private fun query(semester: Semester, week: Int): Timetable {
+    private fun queryWithRetry(oauthUrl: String, semester: Semester, week: Int): QueryResult {
+        if (!sessionReady) openSession(oauthUrl)
+        return try {
+            query(semester, week)
+        } catch (e: TokenExpiredException) {
+            Log.d(TAG, "session expired, re-minting")
+            sessionReady = false
+            openSession(oauthUrl)
+            query(semester, week)
+        }
+    }
+
+    private fun query(semester: Semester, week: Int): QueryResult {
         val form = FormBody.Builder()
             .add("xnm", semester.xnm)
             .add("xqm", semester.xqm)
@@ -183,13 +214,44 @@ class TimetableRepository {
             if (text.trimStart().startsWith("<")) {
                 throw TokenExpiredException("html response from timetable api")
             }
-            return parse(text)
+            return QueryResult(parseTimetable(text), text)
         }
     }
 
     /**
-     * The timetable page carries the server-side current semester in hidden
-     * inputs:
+     * The page's hidden xnm/xqm point at the default (often next) semester.
+     * Pick the candidate whose week 1 range actually contains today.
+     */
+    private fun detectByDate(page: Semester): Pair<Semester, QueryResult>? {
+        val today = LocalDate.now()
+        val nextYear = page.xnm.toIntOrNull()?.plus(1)?.toString()
+        val candidates = buildList {
+            add(page)
+            add(Semester(page.xnm, "3"))
+            add(Semester(page.xnm, "12"))
+            add(Semester(page.xnm, "16"))
+            if (nextYear != null) add(Semester(nextYear, "3"))
+        }.distinct()
+
+        for (candidate in candidates) {
+            val result = try {
+                query(candidate, 1)
+            } catch (e: TokenExpiredException) {
+                throw e
+            } catch (e: Exception) {
+                continue
+            }
+            val monday = mondayOf(result.timetable) ?: continue
+            if (!today.isBefore(monday) && today.isBefore(monday.plusWeeks(20))) {
+                Log.d(TAG, "detected by date ${candidate.xnm}/${candidate.xqm}")
+                return candidate to result
+            }
+        }
+        return null
+    }
+
+    /**
+     * The timetable page carries the default semester in hidden inputs:
      *   <input type="hidden" name="xnm" id="xnm_hide" value="2026">
      *   <input type="hidden" name="xqm" id="xqm_hide" value="3">
      */
@@ -205,49 +267,49 @@ class TimetableRepository {
             xqm = hidden("xqm_hide", "xqm") ?: "",
         )
     }
+}
 
-    private fun parse(text: String): Timetable {
-        val root = JSONObject(text)
-        val xs = root.optJSONObject("xsxx") ?: JSONObject()
+fun parseTimetable(text: String): Timetable {
+    val root = JSONObject(text)
+    val xs = root.optJSONObject("xsxx") ?: JSONObject()
 
-        val dates = mutableListOf<String>()
-        root.optJSONArray("rqazcList")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                dates.add(arr.getJSONObject(i).optString("rq"))
-            }
+    val dates = mutableListOf<String>()
+    root.optJSONArray("rqazcList")?.let { arr ->
+        for (i in 0 until arr.length()) {
+            dates.add(arr.getJSONObject(i).optString("rq"))
         }
-
-        val courses = mutableListOf<Course>()
-        val kb = root.optJSONArray("kbList")
-        if (kb != null) {
-            for (i in 0 until kb.length()) {
-                val o = kb.getJSONObject(i)
-                val jcs = o.optString("jcs")
-                val digits = Regex("""(\d+)\s*-\s*(\d+)""").find(jcs)
-                val start = (digits?.groupValues?.get(1) ?: jcs.takeWhile { it.isDigit() })
-                    .toIntOrNull() ?: continue
-                val end = digits?.groupValues?.get(2)?.toIntOrNull() ?: start
-                courses.add(
-                    Course(
-                        name = o.optString("kcmc"),
-                        weekday = o.optInt("xqj"),
-                        startPeriod = start,
-                        endPeriod = end,
-                        weeks = parseWeeks(o.optString("zcd")),
-                        room = o.optString("cdmc"),
-                        teacher = o.optString("xm"),
-                        className = o.optString("jxbmc"),
-                    )
-                )
-            }
-        }
-
-        return Timetable(
-            student = xs.optString("XM"),
-            year = xs.optString("XNMC"),
-            term = xs.optString("XQMMC"),
-            weekDates = dates,
-            courses = courses,
-        )
     }
+
+    val courses = mutableListOf<Course>()
+    val kb = root.optJSONArray("kbList")
+    if (kb != null) {
+        for (i in 0 until kb.length()) {
+            val o = kb.getJSONObject(i)
+            val jcs = o.optString("jcs")
+            val digits = Regex("""(\d+)\s*-\s*(\d+)""").find(jcs)
+            val start = (digits?.groupValues?.get(1) ?: jcs.takeWhile { it.isDigit() })
+                .toIntOrNull() ?: continue
+            val end = digits?.groupValues?.get(2)?.toIntOrNull() ?: start
+            courses.add(
+                Course(
+                    name = o.optString("kcmc"),
+                    weekday = o.optInt("xqj"),
+                    startPeriod = start,
+                    endPeriod = end,
+                    weeks = parseWeeks(o.optString("zcd")),
+                    room = o.optString("cdmc"),
+                    teacher = o.optString("xm"),
+                    className = o.optString("jxbmc"),
+                )
+            )
+        }
+    }
+
+    return Timetable(
+        student = xs.optString("XM"),
+        year = xs.optString("XNMC"),
+        term = xs.optString("XQMMC"),
+        weekDates = dates,
+        courses = courses,
+    )
 }

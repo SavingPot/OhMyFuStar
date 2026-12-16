@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.TimetableRepository
 import dev.ohmyfustar.app.data.TokenExpiredException
+import dev.ohmyfustar.app.data.parseTimetable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +38,11 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
             token = prefs.getString("oauth_url", null),
             xnm = prefs.getString("sem_xnm", "") ?: "",
             xqm = prefs.getString("sem_xqm", "") ?: "",
-            week = prefs.getInt("last_week", 1),
+            detected = prefs.getString("cache_detected", "") ?: "",
+            timetable = prefs.getString("cache_json", null)?.let {
+                runCatching { parseTimetable(it) }.getOrNull()
+            },
+            week = prefs.getInt("cache_week", prefs.getInt("last_week", 1)),
         )
     )
     val state = _state.asStateFlow()
@@ -91,13 +97,29 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(loading = true, error = null) }
             try {
                 val result = withContext(Dispatchers.IO) {
-                    repository.load(token, xnm, xqm, forcedWeek)
+                    repository.load(
+                        oauthUrl = token,
+                        xnmOverride = xnm,
+                        xqmOverride = xqm,
+                        forcedWeek = forcedWeek,
+                        cachedXnm = prefs.getString("cache_xnm", "") ?: "",
+                        cachedXqm = prefs.getString("cache_xqm", "") ?: "",
+                        cachedWeek1 = prefs.getString("cache_week1", "") ?: "",
+                    )
                 }
                 val label = listOfNotNull(
                     result.timetable.year.takeIf { it.isNotBlank() },
                     result.timetable.term.takeIf { it.isNotBlank() }?.let { "第${it}学期" },
                 ).joinToString(" ")
-                prefs.edit().putInt("last_week", result.week).apply()
+                prefs.edit()
+                    .putString("cache_xnm", result.semester.xnm)
+                    .putString("cache_xqm", result.semester.xqm)
+                    .putString("cache_week1", result.week1)
+                    .putString("cache_json", result.raw)
+                    .putString("cache_detected", label)
+                    .putInt("cache_week", result.week)
+                    .putInt("last_week", result.week)
+                    .apply()
                 _state.update {
                     it.copy(
                         timetable = result.timetable,
@@ -106,6 +128,8 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                         detected = label,
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: TokenExpiredException) {
                 _state.update {
                     it.copy(
@@ -115,6 +139,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 _state.update {
                     it.copy(
                         loading = false,
