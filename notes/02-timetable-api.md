@@ -46,11 +46,31 @@
 9 18:30-19:15  10 19:25-20:10  11 20:20-21:05  12 21:15-22:00
 ```
 
-## 3. 复现脚本
+## 3. 自动续期（已实现）
+
+App 的「不用续期」其实是在工作台 token 层静默换票。脚本现在复刻了这一步：
+
+```
+work/logcat.txt / work/capture/*.meta.json 里最新的 appId=37 getOauthCodeNew URL
+  └─ GET 该 URL（带工作台 token）
+     └─ 302 org.app -> 302 jwglxt/auth -> 302 auth_wapLogin -> 200 课表页
+        └─ 拿到新的 JSESSIONID
+           └─ POST cxXsgrkb 查课表
+```
+
+实测：token 复用多次都有效，20 分钟后仍能换到新会话。工作台 token 过期时，跟随重定向会落到登录页，脚本会提示重新打开一次课表。
+
+认证优先级：
+
+1. `--jsessionid`（手动指定）
+2. `--oauth-url` 或自动从 `work/logcat.txt` / `work/capture/` 找 appId=37 的 URL
+3. 最新抓包里的 `JSESSIONID`（兜底）
+
+## 4. 复现脚本
 
 ```bash
-# 1) 手机上打开课表，让 capture.py 记录一次会话
-# 2) 电脑上（需校园网/VPN，jwglxt 解析到 10.136.10.x）
+# 首次或 token 过期后：手机上打开一次「个人课表查询」
+# 之后直接跑（自动续期，不再需要手机）
 python3 tools/fetch_kb.py --week 16
 ```
 
@@ -61,7 +81,7 @@ python3 tools/fetch_kb.py --week 16
 
 ## 4. 限制与风险
 
-- `JSESSIONID` 会过期，脚本报 "session expired" 时重新打开一次课表即可。
+- 工作台 token 过期后需要重新在 App 里打开一次课表；`JSESSIONID` 失效则无需人工介入。
 - `jwglxt.fjnu.edu.cn` 解析到内网 `10.136.10.20/21`，校外需先连学校 VPN。
 - 学期参数要跟当前学年匹配，跨学期后改 `--xnm/--xqm`。
 - 抓包与输出含姓名、学号、token，`work/`、`out/` 均已 gitignore，不要外发。

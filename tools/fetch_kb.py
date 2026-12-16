@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Fetch the personal timetable from jwglxt and export JSON + ICS.
 
-Auth: reuses the JSESSIONID that tools/capture.py recorded from the app.
-Open the timetable page in 福star first, then run this. Sessions expire, so
-recapture when it starts returning the login page.
+Auth (in order of preference):
+  1. --oauth-url / the newest appId=37 getOauthCodeNew URL found in
+     work/logcat.txt or work/capture/*.meta.json -> mints a fresh session,
+     same as the official app does. This is the auto-renewal path.
+  2. --jsessionid, or the newest captured jwglxt session from work/capture/.
+
+The workbench token inside the OAuth URL lives much longer than JSESSIONID.
+When it finally expires, open 个人课表查询 in the app once and rerun.
 
 Usage:
-    python3 tools/fetch_kb.py                    # latest captured session
-    python3 tools/fetch_kb.py --week 16 --xqm 3
+    python3 tools/fetch_kb.py
+    python3 tools/fetch_kb.py --xnm 2026 --xqm 3 --week 16
     python3 tools/fetch_kb.py --jsessionid 3FB0...
 """
 import argparse
@@ -16,15 +21,19 @@ import json
 import os
 import re
 import sys
-import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import requests
+
 ENDPOINT = "https://jwglxt.fjnu.edu.cn/jwglxt/kbcx/xskbcxMobile_cxXsgrkb.html"
+OAUTH_RE = re.compile(
+    r"https://org\.app\.fjnu\.edu\.cn/workbench/member/app/getOauthCodeNew\?[^\s\"'<>]+"
+)
 TZ = ZoneInfo("Asia/Shanghai")
 WEEKDAY_CN = ["", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
+UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
 
-# Fallback if no captured 节次 table is available (福建师大 2026 作息).
 PERIODS = {
     "1": ("08:20", "09:05"), "2": ("09:15", "10:00"),
     "3": ("10:20", "11:05"), "4": ("11:15", "12:00"),
@@ -35,36 +44,58 @@ PERIODS = {
 }
 
 
-def latest_cookie() -> str:
+def find_oauth_url() -> str | None:
+    urls: list[str] = []
+    for path in ["work/logcat.txt"]:
+        if os.path.exists(path):
+            urls += OAUTH_RE.findall(open(path, errors="ignore").read())
+    for path in sorted(glob.glob("work/capture/*.meta.json"), key=os.path.getmtime):
+        try:
+            url = json.load(open(path)).get("url", "")
+        except (json.JSONDecodeError, OSError):
+            continue
+        if "getOauthCodeNew" in url:
+            urls.append(url)
+    if os.path.exists("work/oauth37.txt"):
+        urls.append(open("work/oauth37.txt").read().strip())
+    app37 = [u for u in urls if "appId=37" in u]
+    return app37[-1] if app37 else None
+
+
+def find_jsessionid() -> str | None:
     metas = sorted(glob.glob("work/capture/*xskbcx*.meta.json"), key=os.path.getmtime)
     if not metas:
-        sys.exit("no captured session; open 个人课表查询 in the app while tools/capture.py is running")
+        return None
     headers = json.load(open(metas[-1]))["request_headers"]
     raw = next((v for k, v in headers.items() if k.lower() == "cookie"), "")
-    ids = dict(re.findall(r"(JSESSIONID|SF_cookie_3)=([^;,\s]+)", raw))
-    if "JSESSIONID" not in ids:
-        sys.exit("captured flow has no JSESSIONID")
-    return "; ".join(f"{k}={v}" for k, v in ids.items())
+    m = re.search(r"JSESSIONID=([^;,\s]+)", raw)
+    return m.group(1) if m else None
 
 
-def fetch(cookie: str, xnm: str, xqm: str, week: int) -> dict:
-    body = urllib.parse.urlencode(
-        {"xnm": xnm, "xqm": xqm, "kblx": "1", "doType": "app", "zs": week}
-    ).encode()
-    req = urllib.request.Request(
+def session_from_oauth(url: str) -> requests.Session:
+    s = requests.Session()
+    s.headers.update({"User-Agent": UA})
+    r = s.get(url, timeout=20)
+    if "jwglxt" not in r.url or "login" in r.url:
+        sys.exit("workbench token expired: open 个人课表查询 in the app once, then rerun")
+    return s
+
+
+def session_from_cookie(jsessionid: str) -> requests.Session:
+    s = requests.Session()
+    s.headers.update({"User-Agent": UA, "Cookie": f"JSESSIONID={jsessionid}"})
+    return s
+
+
+def fetch(s: requests.Session, xnm: str, xqm: str, week: int) -> dict:
+    r = s.post(
         ENDPOINT,
-        data=body,
-        headers={
-            "Cookie": cookie,
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36",
-        },
-        method="POST",
+        data={"xnm": xnm, "xqm": xqm, "kblx": "1", "doType": "app", "zs": week},
+        timeout=20,
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        text = resp.read().decode("utf-8", "replace")
+    text = r.text
     if text.lstrip().startswith("<"):
-        sys.exit("session expired (got HTML login page); reopen 课表 in the app and recapture")
+        sys.exit("session expired (got HTML); reopen 课表 in the app or refresh the OAuth URL")
     data = json.loads(text)
     if not data.get("xsxx"):
         sys.exit(f"unexpected response: {text[:200]}")
@@ -109,16 +140,14 @@ def build_events(data: dict, week: int) -> list[dict]:
             continue
         for w in parse_weeks(c.get("zcd", "")):
             day = monday + timedelta(weeks=w - 1, days=weekday - 1)
-            start = datetime.combine(day, start_time, TZ)
-            end = datetime.combine(day, end_time, TZ)
             events.append({
                 "summary": c.get("kcmc", ""),
                 "location": c.get("cdmc", ""),
                 "teacher": c.get("xm", ""),
                 "class": c.get("jxbmc", ""),
                 "weeks": c.get("zcd", ""),
-                "start": start,
-                "end": end,
+                "start": datetime.combine(day, start_time, TZ),
+                "end": datetime.combine(day, end_time, TZ),
             })
     return sorted(events, key=lambda e: e["start"])
 
@@ -153,12 +182,24 @@ def main() -> None:
     ap.add_argument("--xnm", default="2026", help="学年，如 2026 表示 2026-2027")
     ap.add_argument("--xqm", default="3", help="3=第1学期, 12=第2学期, 16=第3学期")
     ap.add_argument("--week", type=int, default=16, help="当前周次，用于反推第 1 周周一")
-    ap.add_argument("--jsessionid", help="手动指定 JSESSIONID（默认取最新抓包）")
+    ap.add_argument("--oauth-url", help="指定 getOauthCodeNew 的完整 URL（自动续期）")
+    ap.add_argument("--jsessionid", help="手动指定 JSESSIONID")
     ap.add_argument("--outdir", default="out")
     args = ap.parse_args()
 
-    cookie = f"JSESSIONID={args.jsessionid}" if args.jsessionid else latest_cookie()
-    data = fetch(cookie, args.xnm, args.xqm, args.week)
+    if args.jsessionid:
+        s, mode = session_from_cookie(args.jsessionid), "captured JSESSIONID"
+    else:
+        url = args.oauth_url or find_oauth_url()
+        if not url:
+            sid = find_jsessionid()
+            if not sid:
+                sys.exit("no session or OAuth URL found; open 课表 in the app once")
+            s, mode = session_from_cookie(sid), "captured JSESSIONID"
+        else:
+            s, mode = session_from_oauth(url), "workbench OAuth refresh"
+
+    data = fetch(s, args.xnm, args.xqm, args.week)
     events = build_events(data, args.week)
 
     os.makedirs(args.outdir, exist_ok=True)
@@ -167,11 +208,12 @@ def main() -> None:
     write_ics(events, stem + ".ics")
 
     xs = data["xsxx"]
+    print(f"auth: {mode}")
     print(f"{xs.get('XNMC')} 第{xs.get('XQMMC')}学期  {xs.get('XM')}  {xs.get('BJMC')}")
     print(f"courses: {len(data.get('kbList') or [])}, events: {len(events)}")
     for c in data.get("kbList") or []:
         print(f"  {WEEKDAY_CN[int(c['xqj'])]} {c.get('jc', ''):<6} {c.get('kcmc', ''):<14} "
-              f"{c.get('zcd', ''):<18} {c.get('cdmc', '')}")
+              f"{c.get('zcd', ''):<20} {c.get('cdmc', '')}")
     print(f"\n-> {stem}.json\n-> {stem}.ics")
 
 

@@ -59,17 +59,17 @@ mitmdump -s tools/capture.py --listen-port 8080
 ## 提取课表
 
 ```bash
-# 1) 手机打开「个人课表查询」，保持 mitmdump 在跑（记录一次会话）
-# 2) 电脑上执行（需在校园网内，或连学校 VPN）
+# 首次（或工作台 token 过期后）：手机打开一次「个人课表查询」
+# 之后脚本自动用工作台 token 换新会话，不再需要手机
 python3 tools/fetch_kb.py --week 16
 # -> out/timetable-2026-3.json  /  out/timetable-2026-3.ics
 ```
 
-`JSESSIONID` 过期后重新打开一次课表即可。
+认证优先级：`--jsessionid` > `--oauth-url` / 自动从抓包找 `appId=37` 的换票 URL > 最新抓到的 `JSESSIONID`。
 
 ## 下一步
 
-1. 会话续期：研究 `getOauthCodeNew` 之前的工作台登录态，减少手动抓包。
+1. token 寿命探测：确认工作台 token 能撑多久，决定是否需要全自动登录。
 2. 学期自动识别：从首页/教务页面读取当前学年学期，避免手改 `--xnm/--xqm`。
 3. 需要的话，把导出做成桌面小组件、订阅日历或本地网页。
 
