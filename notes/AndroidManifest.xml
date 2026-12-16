@@ -1,0 +1,579 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.systoon.fushida" platformBuildVersionCode="30" platformBuildVersionName="11" android:versionCode="2125075152" android:versionName="1.9.2" android:compileSdkVersion="30" android:compileSdkVersionCodename="11">
+  <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="30"/>
+  <permission android:name="com.systoon.fushida.permission.service.center" android:protectionLevel="0x00000000"/>
+  <uses-permission android:name="com.systoon.fushida.permission.service.center"/>
+  <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+  <uses-permission android:name="android.permission.RESTART_PACKAGES"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION"/>
+  <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"/>
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS"/>
+  <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
+  <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.CHANGE_CONFIGURATION"/>
+  <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="android.permission.CALL_PHONE"/>
+  <uses-permission android:name="android.permission.READ_CONTACTS"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.READ_LOGS"/>
+  <uses-feature android:name="android.hardware.camera"/>
+  <uses-feature android:name="android.hardware.camera.autofocus" android:required="true"/>
+  <uses-permission android:name="android.permission.RECEIVE_USER_PRESENT"/>
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+  <uses-permission android:name="android.permission.GET_TASKS"/>
+  <uses-permission android:name="android.permission.READ_FRAMEBUFFER"/>
+  <uses-permission android:name="android.permission.BLUETOOTH"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+  <uses-permission android:name="com.dh.provider.bluelock.READPERMISSION"/>
+  <uses-permission android:name="com.dh.provider.bluelock.WRITEPERMISSION"/>
+  <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.NFC"/>
+  <uses-feature android:name="android.hardware.nfc.hce"/>
+  <uses-permission android:name="org.simalliance.openmobileapi.SMARTCARD"/>
+  <uses-permission android:name="android.permission.READ_APP_BADGE"/>
+  <uses-permission android:name="android.hardware.sensor.accelerometer"/>
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+  <uses-permission android:name="android.permission.DISABLE_KEYGUARD"/>
+  <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+  <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE"/>
+  <uses-permission android:name="com.sec.android.provider.badge.permission.READ"/>
+  <uses-permission android:name="com.sec.android.provider.badge.permission.WRITE"/>
+  <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS"/>
+  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+  <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="true"/>
+  <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="true"/>
+  <uses-feature android:name="android.hardware.nfc" android:required="true"/>
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
+  <uses-permission-sdk-23 android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-feature android:name="android.hardware.camera.front" android:required="true"/>
+  <uses-feature android:name="android.hardware.camera.front.autofocus" android:required="true"/>
+  <uses-permission android:name="android.permission.REORDER_TASKS"/>
+  <uses-permission android:name="android.permission.SYSTEM_OVERLAY_WINDOW"/>
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+  <permission android:name="com.systoon.fushida.permission.MIPUSH_RECEIVE" android:protectionLevel="0x00000002"/>
+  <permission android:name="com.systoon.fushida.push.permission.MESSAGE" android:protectionLevel="0x00000002"/>
+  <permission android:name="com.systoon.fushida.permission.C2D_MESSAGE" android:protectionLevel="0x00000002"/>
+  <uses-permission android:name="com.systoon.fushida.permission.MIPUSH_RECEIVE"/>
+  <uses-permission android:name="com.systoon.fushida.permission.PROCESS_PUSH_MSG"/>
+  <uses-permission android:name="com.systoon.fushida.push.permission.MESSAGE"/>
+  <uses-permission android:name="com.systoon.fushida.permission.C2D_MESSAGE"/>
+  <uses-permission android:name="com.meizu.c2dm.permission.RECEIVE"/>
+  <uses-permission android:name="com.meizu.flyme.push.permission.RECEIVE"/>
+  <uses-permission android:name="com.coloros.mcs.permission.RECIEVE_MCS_MESSAGE"/>
+  <uses-permission android:name="com.heytap.mcs.permission.RECIEVE_MCS_MESSAGE"/>
+  <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.MOUNT_FORMAT_FILESYSTEMS"/>
+  <uses-feature android:name="android.hardware.camera.flash"/>
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+  <permission android:name="com.systoon.fushida.permission.liantian.RECEIVE" android:protectionLevel="0x00000003"/>
+  <uses-permission android:name="com.systoon.fushida.permission.liantian.RECEIVE"/>
+  <permission android:name="com.systoon.fushida.permission.PROCESS_PUSH_MSG" android:protectionLevel="0x00000002"/>
+  <permission android:name="com.systoon.fushida.permission.PUSH_PROVIDER" android:protectionLevel="0x00000002"/>
+  <permission android:name="com.systoon.fushida.permission.PUSH_WRITE_PROVIDER" android:protectionLevel="0x00000002"/>
+  <uses-permission android:name="com.systoon.fushida.permission.PUSH_PROVIDER"/>
+  <queries>
+    <intent>
+      <action android:name="com.huawei.hms.core.aidlservice"/>
+    </intent>
+    <intent>
+      <action android:name="com.huawei.hms.core"/>
+    </intent>
+  </queries>
+  <application android:theme="@7F1101C3" android:label="福Star" android:icon="@7F080077" android:name="com.secneo.apkwrapper.AW" android:allowBackup="false" android:largeHeap="true" android:supportsRtl="false" android:usesCleartextTraffic="true" android:resizeableActivity="false" android:networkSecurityConfig="@7F130007" android:roundIcon="@7F080077" android:appComponentFactory="anything" android:requestLegacyExternalStorage="true" android:allowNativeHeapPointerTagging="false">
+    <activity android:theme="@7F11028B" android:name="com.systoon.launcher.business.activity.SplashActivity" android:screenOrientation="1">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@android:01030010" android:name="com.systoon.phoenix.wxapi.WXPayEntryActivity" android:exported="true" android:launchMode="1" android:screenOrientation="1"/>
+    <provider android:name="androidx.core.content.FileProvider" android:exported="false" android:authorities="com.systoon.fushida.fileProvider" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@7F130001"/>
+    </provider>
+    <activity android:theme="@android:01030010" android:name="com.systoon.toon.wxapi.WXEntryActivity" android:exported="true" android:launchMode="1" android:configChanges="0x000004A0"/>
+    <activity-alias android:theme="@android:01030010" android:name="com.systoon.fushida.wxapi.WXEntryActivity" android:exported="true" android:launchMode="1" android:configChanges="0x000004A0" android:targetActivity="com.systoon.toon.wxapi.WXEntryActivity"/>
+    <activity android:name="com.tencent.tauth.AuthActivity" android:launchMode="2" android:noHistory="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="tencent1106653695"/>
+      </intent-filter>
+    </activity>
+    <meta-data android:name="NETWORK_LOG" android:value="true"/>
+    <meta-data android:name="RECEIVE_URL" android:value="http://da.app.fjnu.edu.cn/sa/sa?project=production"/>
+    <meta-data android:name="DISTRIBUTION_URL" android:value="http://da.app.fjnu.edu.cn/sa/sa?project=production"/>
+    <meta-data android:name="TEST_RECEIVE_URL" android:value="http://da.app.fjnu.edu.cn/sa/sa?project=default"/>
+    <meta-data android:name="TEST_DISTRIBUTION_URL" android:value="http://da.app.fjnu.edu.cn/sa/sa?project=default"/>
+    <meta-data android:name="custom_service_access_id" android:value="785550d0-7747-11e7-9354-4fad5f9e96ea"/>
+    <meta-data android:name="allowRegisterMulti" android:value="false"/>
+    <meta-data android:name="tmailTddressSuffix" android:value="@tmail.systoon.com"/>
+    <meta-data android:name="UMENG_CHANNEL_oral" android:value="2102012"/>
+    <meta-data android:name="ms_app_type" android:value="@7F10075D"/>
+    <meta-data android:name="TPUSH_APP_ID" android:value="1104"/>
+    <meta-data android:name="env" android:value="prod"/>
+    <meta-data android:name="dns_basic_domain" android:value="http://router.app.fjnu.edu.cn"/>
+    <meta-data android:name="dns_public_domain" android:value="http://router.app.fjnu.edu.cn"/>
+    <meta-data android:name="dns_root_domain" android:value="https://cdtp-dns.app.fjnu.edu.cn/"/>
+    <meta-data android:name="toon_app_type" android:value="210"/>
+    <meta-data android:name="license_id" android:value="FuStar-face-android"/>
+    <activity android:name="com.ui.template.bottom.tab.WindowTemplateActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ChangPhoneTipsActivity"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.LoginProtectActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.FaceRexActivity"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.LogoutVerifyCodeActivity"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.LogoutActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.PersonCheckResultActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.AuthWaysActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.CheckWithPersonActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.CompletionActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.CheckResultActivity"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.StartCheckActivity"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.PwdManagerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.UserLoginByPwdActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.UserLoginByCodeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.UserRegisterActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.ForgetPwdInputPhoneNumActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.ForgetPwdVerifyAccountActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.ForgetPwdVerifyTypeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.ForgetPwdVerifyIdentityActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.SettingPasswordActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AccountSettingActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AccountSafeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.SettingActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.SetNameActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ChangePhoneWaysActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ChangePasswordActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.SetEmailActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.VerifyCodeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ChangePhoneNumActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.SetQuestionActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.SelectQuestionActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.common.base.view.camera.CCameraActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ShowAvatarActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AboutToonActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.ProtocolToonActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.UserCommonSettingActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.NewFeatureIntroActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.HelpAndFeedBackActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.PersonalFeedBackActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.InformationManagerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AddressManagerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AddOrEditAddressActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AddOrEditInformationActivity" android:screenOrientation="1"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.CommonQuestionActivity" android:screenOrientation="1" android:hardwareAccelerated="false"/>
+    <activity android:name="com.zhengtoon.tuser.login.view.PCToLoginActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:label="@7F1005ED" android:name="com.livedetect.LiveDetectActivity" android:screenOrientation="1" android:configChanges="0x000004A0"/>
+    <activity android:name="com.zhengtoon.tuser.setting.view.AppVisitRecordActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F1100EA" android:name="com.zhengtoon.tuser.login.view.RegisterProtocolActivity"/>
+    <activity android:name="com.systoon.toonpro.business.workbench.view.WorkBenchMyBillActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonpro.business.workbench.view.WorkBenchMyClertActivity" android:screenOrientation="1"/>
+    <service android:name="com.systoon.toonpro.business.locations.SamsaraLocationService"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthProtocolActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.ChooseUnbindReasonActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000002"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.PrimaryAuthenticationActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.BJCameraActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthenticationIntroduceActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthenticationSelectActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthCheckFaceSuccessActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthSuccessActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthLevelActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.PhoneVerifyActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.SetPwdActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.SetPwdAgainActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.PwdManagerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.CropImgActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.AuthenticationBankCardActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.HaiXinActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.HaiXinStartActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toonauth.authentication.view.activity.TongFuDunStartActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.ThreeUnitActivity"/>
+    <activity android:name="com.systoon.contact.view.GovernmentListSearchActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GovernmentAddUnitListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GovernmentUnitSearchActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GuestBookDetilsActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.MyGovernmentGuestBookActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GovernmentGuestbookActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000003"/>
+    <activity android:name="com.systoon.contact.view.MyGovernmentGuestBookActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GuestBookDetilsActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GovernmentMapShowActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.ContactManagerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.contact.view.GovContactSearchActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.interact.interactive.view.InteractiveSearchActivity"/>
+    <activity android:name="com.msgseal.card.vcardedit.VCardSettingActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.user.init.TmailInitActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.common.chatRelate.ChatReportActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.utils.video.PhotoRecorderActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.common.chatRelate.ChatFilePreviewActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.common.chatRelate.ChatVideoPlayActivity" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:name="com.msgseal.chat.common.chatRelate.ChatBurnActivity" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:name="com.msgseal.chat.common.chatRelate.ChatTextMessageActivity" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:name="com.msgseal.chat.receiverpage.ReceiverViewActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:theme="@7F11026F" android:name="com.msgseal.card.vcardcreate.VCardCreateinfoActivity" android:windowSoftInputMode="0x00000012"/>
+    <activity android:theme="@7F11026F" android:name="com.msgseal.card.vcardedit.VCardEditInfoActivity" android:windowSoftInputMode="0x00000012"/>
+    <activity android:name="com.msgseal.card.vcardphotopreview.CardPhotoPreviewActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.qr.selectqr.TmailQRCodeListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.qr.myqr.QRCodeTmailActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.qr.mylistqr.TmailQRListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.base.view.CCameraActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.vcardphotopreview.PhotoPreViewActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.vcardread.VcardReaderActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:theme="@7F1100F0" android:name="com.msgseal.module.view.TmailTransitActivity" android:screenOrientation="1">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+    <activity android:name="com.msgseal.base.ui.filebrowser.FileBrowserActivity"/>
+    <activity android:theme="@7F110193" android:name="com.msgseal.performance.activity.FuncPerformanceActivity"/>
+    <activity android:name="com.msgseal.performance.activity.FuncDetailActivity"/>
+    <activity android:name="com.msgseal.performance.activity.FuncSettingActivity"/>
+    <activity android:name="com.msgseal.email.share.ShareNewTemailActivity"/>
+    <activity android:name="com.msgseal.chatapp.inputapp.ChooseFileFragmentActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.base.ui.SingleFragmentActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.operator.SetRemarkNameActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.card.operator.CardOperatorActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.report.view.ReportListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.msgseal.chat.report.view.ReportIntroduceActivity" android:screenOrientation="1"/>
+    <receiver android:name="com.msgseal.module.utils.PushReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="com.systoon.fushida.action.push.msg"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="com.systoon.fushida.action.push.notice"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="com.systoon.fushida.action.push.common"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.msgseal.module.TmailSyncCenterManager" android:exported="false">
+      <intent-filter>
+        <action android:name="com.systoon.fushida.synCenter"/>
+      </intent-filter>
+    </receiver>
+    <service android:name="com.msgseal.module.utils.ChatHeadService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.toon.headservice"/>
+      </intent-filter>
+    </service>
+    <uses-library android:name="org.apache.http.legacy" android:required="false"/>
+    <activity android:name="com.systoon.st.ChatActivity"/>
+    <activity android:name="com.systoon.tmap.com.zhengtoon.tmap.MapShowActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F110138" android:name="com.zhengtoon.tmap.MapFragmentLoadActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000030"/>
+    <meta-data android:name="com.amap.api.v2.apikey" android:value="264c1459ab02ec35b6c98ab3808f1afc"/>
+    <service android:name="com.amap.api.location.APSService"/>
+    <activity android:name="com.cmic.gen.sdk.view.GenLoginAuthActivity" android:launchMode="1" android:screenOrientation="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@7F1101C2" android:name="com.zhengtoon.toon.common.utils.cameras.CCameraActivity" android:screenOrientation="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@7F11025F" android:name="com.zhengtoon.toon.common.base.SingleFragmentActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F11025F" android:name="com.zhengtoon.toon.common.base.SinglePanFragmentActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000022"/>
+    <activity android:name="com.systoon.search.ui.TSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.TSearchDetailActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.THotGroupSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.TContentSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.TGroupSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.TGroupPostSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000021"/>
+    <activity android:name="com.systoon.search.ui.TGroupPostMoreActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000023"/>
+    <activity android:name="com.systoon.customhomepage.view.AuthorizationActivity"/>
+    <activity android:name="com.systoon.customhomepage.card.view.LibraryCodeActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.card.view.BackQrCodeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.card.view.BandCardActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.ServeSearchActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.CustomManagerAppActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.CustomManagerApp2Activity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.NoticeListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.BanshiListActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.customhomepage.view.ServiceMapShowActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="com.ccb.ccbnetpay.activity.CcbH5PayActivity" android:screenOrientation="1" android:configChanges="0x000004A0"/>
+    <activity android:label="@7F100081" android:name="com.ccb.ccbnetpay.activity.appresult.ResultActivity" android:screenOrientation="1" android:configChanges="0x000004A0">
+      <intent-filter>
+        <action android:name="comccbpaycomccbgovpay"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+    <activity android:name="com.ccb.ccbnetpay.activity.CcbUnionPayActivity" android:screenOrientation="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@android:01030006" android:name="android.ccb.llbt.ynccbpaylibrary.bIllPay.PayDetaileActivity" android:launchMode="2"/>
+    <activity android:theme="@android:01030006" android:name="android.ccb.llbt.ynccbpaylibrary.bIllPay.CheckDeskActivity"/>
+    <activity android:theme="@android:01030006" android:name="android.ccb.llbt.ynccbpaylibrary.SDKWebViewActivity" android:launchMode="2"/>
+    <receiver android:name="com.systoon.customhomepage.receiver.NetChangeReceiver">
+      <intent-filter>
+        <action android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
+        <action android:name="android.net.wifi.WIFI_STATE_CHANGED"/>
+        <action android:name="android.net.wifi.STATE_CHANGE"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.systoon.customhomepage.commonlib.stepcounter.receive.TodayStepAlertReceive" android:enabled="true" android:exported="false"/>
+    <service android:name="com.systoon.customhomepage.commonlib.stepcounter.TodayStepService" android:enabled="true" android:exported="false" android:process=":step" android:priority="1000" android:launchMode="3">
+      <intent-filter>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.MEDIA_MOUNTED"/>
+        <action android:name="android.intent.action.USER_PRESENT"/>
+        <action android:name="android.intent.action.ACTION_TIME_TICK"/>
+        <action android:name="android.intent.action.ACTION_POWER_CONNECTED"/>
+        <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+      </intent-filter>
+    </service>
+    <service android:name="com.systoon.customhomepage.commonlib.stepcounter.JobSchedulerService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+    <activity android:name="com.systoon.toongine.adapter.ToongineActivity" android:exported="false" android:screenOrientation="1" android:configChanges="0x000004A0" android:hardwareAccelerated="true"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.nativeapi.common.previewImage.PreviewImgActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.nativeapi.common.media.audio.play.AudioMediaActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toongine.nativeapi.common.media.video.play.VideoMediaActivity" android:screenOrientation="1" android:configChanges="0x00000490"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.nativeapi.common.media.audio.record.AudioRecordActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.nativeapi.common.media.video.record.VideoRecorderActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.nativeapi.common.qrcode.view.ScannerActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="com.systoon.toongine.common.utils.camera.CCameraActivity" android:screenOrientation="1"/>
+    <activity android:name="com.syswin.tmwap.activity.natives.TNBClipActivity" android:screenOrientation="1"/>
+    <activity android:name="com.syswin.tmwap.activity.natives.TNBAlbumInfoActivity" android:screenOrientation="1"/>
+    <activity android:name="com.syswin.tmwap.activity.natives.TNBAlbumCatalogueActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F110011" android:name="com.syswin.tmwap.activity.CommonWebActivity"/>
+    <provider android:name="com.sensorsdata.analytics.android.sdk.data.SensorsDataContentProvider" android:enabled="true" android:exported="false" android:authorities="com.systoon.fushida.SensorsDataContentProvider"/>
+    <meta-data android:name="com.sensorsdata.analytics.android.MainProcessName" android:value="com.systoon.fushida"/>
+    <meta-data android:name="com.sensorsdata.analytics.android.version" android:value="5.4.3"/>
+    <activity android:theme="@7F1101DC" android:name="com.longshine.lsaifaceauth.FaceActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F1101DC" android:name="com.longshine.lsaifaceauth.VerifyFailureActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F1100E6" android:name="com.longshine.lsaifaceauth.utils.permission.UtilsTransActivity" android:configChanges="0x000004A0" android:windowSoftInputMode="0x00000003"/>
+    <provider android:name="com.longshine.lsaifaceauth.utils.permission.UtilsFileProvider" android:exported="false" android:authorities="com.systoon.fushida.utilcode.provider" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@7F130005"/>
+    </provider>
+    <activity android:name="com.systoon.taccount.AccountManagerActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000020"/>
+    <activity android:name="com.systoon.taccount.AccountBrowserActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.tskin.view.SkinShowActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F110136" android:name="com.systoon.tshare.third.share.view.OutSideShareActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="*/*"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="*/*"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="toon"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@android:01030010" android:name="com.tencent.connect.common.AssistActivity" android:configChanges="0x000004A0"/>
+    <activity android:theme="@android:01030010" android:name="com.systoon.tshare.third.share.view.BlankActivity"/>
+    <meta-data android:name="wx_app_id" android:value="wx200714d64d349ea4"/>
+    <meta-data android:name="wx_app_key" android:value="724a8202de5c84e769de0d2d3740cd50"/>
+    <meta-data android:name="qq_app_id" android:value=""/>
+    <meta-data android:name="qq_app_key" android:value=""/>
+    <meta-data android:name="wb_app_id" android:value=""/>
+    <meta-data android:name="wb_app_key" android:value=""/>
+    <activity android:name="com.m7.imkfsdk.chat.ChatActivity" android:launchMode="2" android:screenOrientation="1"/>
+    <activity android:name="com.m7.imkfsdk.chat.OfflineMessageActicity" android:screenOrientation="1"/>
+    <activity android:name="com.m7.imkfsdk.chat.ImageViewLookActivity" android:screenOrientation="1"/>
+    <service android:name="com.moor.imkf.tcpservice.service.IMService"/>
+    <receiver android:name="com.moor.imkf.receiver.NetWorkReceiver">
+      <intent-filter>
+        <action android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.m7.imkfsdk.receiver.NewMsgReceiver" android:enabled="true">
+      <intent-filter android:priority="2147483647">
+        <action android:name="com.m7.imkfsdk.msgreceiver"/>
+      </intent-filter>
+    </receiver>
+    <activity android:name="com.example.tagorartc.view.ChatVideoCallActivity" android:screenOrientation="1" android:configChanges="0x000000A0"/>
+    <activity android:name="com.example.tagorartc.view.GroupVideoCallActivity" android:launchMode="3" android:screenOrientation="1" android:configChanges="0x000000A0"/>
+    <activity android:name="com.systoon.tmap.MapShowActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F110138" android:name="com.systoon.tmap.MapFragmentLoadActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000030"/>
+    <activity android:theme="@7F110138" android:name="com.systoon.tmap.view.MapSearchActivity" android:screenOrientation="1" android:windowSoftInputMode="0x00000030"/>
+    <activity android:name="com.systoon.toon.scan.view.ScannerActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toon.scan.view.ScanResultActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toon.scan.view.AppQRCodeActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.inputapps.base.InputAppBaseActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.inputapps.translate.TranslateActivity" android:launchMode="1" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.inputapps.translate.TranslateListActivity" android:screenOrientation="1"/>
+    <activity android:theme="@7F110139" android:name="com.systoon.toon.photo.gallery.GalleryActivity" android:screenOrientation="1"/>
+    <activity android:name="com.systoon.toon.photo.gallery.VideoEditActivity" android:screenOrientation="1"/>
+    <receiver android:name="com.systoon.tutils.Multilingual.LanguageReceiver" android:enabled="true" android:exported="false">
+      <intent-filter android:priority="1000">
+        <action android:name="android.intent.action.LOCALE_CHANGED"/>
+      </intent-filter>
+    </receiver>
+    <activity android:name="com.systoon.tutils.cropimage.TCropImageActivity" android:screenOrientation="1"/>
+    <service android:name="com.vivo.push.sdk.service.CommandClientService" android:exported="true"/>
+    <activity android:theme="@android:01030010" android:name="com.vivo.push.sdk.LinkProxyClientActivity" android:exported="false" android:screenOrientation="1"/>
+    <receiver android:name="com.systoon.push.VivoReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="com.vivo.pushclient.action.RECEIVE"/>
+      </intent-filter>
+    </receiver>
+    <meta-data android:name="com.vivo.push.api_key" android:value="@7F10126D"/>
+    <meta-data android:name="com.vivo.push.app_id" android:value="@7F10126C"/>
+    <service android:name="com.xiaomi.push.service.XMJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:enabled="true" android:exported="false" android:process=":pushservice"/>
+    <service android:name="com.xiaomi.push.service.XMPushService" android:enabled="true" android:process=":pushservice"/>
+    <service android:name="com.xiaomi.mipush.sdk.PushMessageHandler" android:enabled="true" android:exported="true"/>
+    <service android:name="com.xiaomi.mipush.sdk.MessageHandleService" android:enabled="true"/>
+    <receiver android:name="com.systoon.push.XiaomiReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="com.xiaomi.mipush.RECEIVE_MESSAGE"/>
+        <action android:name="com.xiaomi.mipush.MESSAGE_ARRIVED"/>
+        <action android:name="com.xiaomi.mipush.ERROR"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.xiaomi.push.service.receivers.NetworkStatusReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.net.conn.CONNECTIVITY_CHANGE"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.xiaomi.push.service.receivers.PingReceiver" android:exported="false" android:process=":pushservice">
+      <intent-filter>
+        <action android:name="com.xiaomi.push.PING_TIMER"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.systoon.push.MeizuReceiver">
+      <intent-filter>
+        <action android:name="com.meizu.flyme.push.intent.MESSAGE"/>
+        <action android:name="com.meizu.flyme.push.intent.REGISTER.FEEDBACK"/>
+        <action android:name="com.meizu.flyme.push.intent.UNREGISTER.FEEDBACK"/>
+        <action android:name="com.meizu.c2dm.intent.REGISTRATION"/>
+        <action android:name="com.meizu.c2dm.intent.RECEIVE"/>
+        <category android:name="com.systoon.fushida"/>
+      </intent-filter>
+    </receiver>
+    <service android:name="com.systoon.push.HuaweiService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.huawei.push.action.MESSAGING_EVENT"/>
+      </intent-filter>
+    </service>
+    <service android:name="com.heytap.msp.push.service.CompatibleDataMessageCallbackService" android:permission="com.coloros.mcs.permission.SEND_MCS_MESSAGE">
+      <intent-filter>
+        <action android:name="com.coloros.mcs.action.RECEIVE_MCS_MESSAGE"/>
+      </intent-filter>
+    </service>
+    <service android:name="com.heytap.msp.push.service.DataMessageCallbackService" android:permission="com.heytap.mcs.permission.SEND_PUSH_MESSAGE">
+      <intent-filter>
+        <action android:name="com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"/>
+        <action android:name="com.heytap.msp.push.RECEIVE_MCS_MESSAGE"/>
+      </intent-filter>
+    </service>
+    <activity android:theme="@7F110124" android:name="com.systoon.push.click.HuaweiPushDetailActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:scheme="toon" android:host="com.systoon.push" android:path="/huawei"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@7F110124" android:name="com.systoon.push.click.VivoPushDetailActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:scheme="toon" android:host="com.systoon.push" android:path="/vivo"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@7F110124" android:name="com.systoon.push.click.OppoPushDetailActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="com.systoon.push.oppo"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@7F110124" android:name="com.systoon.push.click.MiPushDetailActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:scheme="toon" android:host="com.systoon.push" android:path="/xiaomi"/>
+      </intent-filter>
+    </activity>
+    <activity android:theme="@7F110124" android:name="com.systoon.push.click.MeizuPushDetailActivity"/>
+    <meta-data android:name="sdk_version_vivo" android:value="484"/>
+    <meta-data android:name="local_iv" android:value="MzMsMzQsMzUsMzYsMzcsMzgsMzksNDAsNDEsMzIsMzgsMzcsMzYsMzUsMzQsMzMsI0AzNCwzMiwzMywzNywzMywzNCwzMiwzMywzMywzMywzNCw0MSwzNSwzNSwzMiwzMiwjQDMzLDM0LDM1LDM2LDM3LDM4LDM5LDQwLDQxLDMyLDM4LDM3LDMzLDM1LDM0LDMzLCNAMzQsMzIsMzMsMzcsMzMsMzQsMzIsMzMsMzMsMzMsMzQsNDEsMzUsMzIsMzIsMzI"/>
+    <meta-data android:name="sdkVersion" android:value="3000"/>
+    <service android:name="com.sitech.migurun.service.AudioPlayService" android:exported="false"/>
+    <activity android:theme="@android:0103000F" android:name="com.bangcle.everisk.core.c"/>
+    <activity android:name="com.sina.weibo.sdk.web.WebActivity" android:exported="false" android:configChanges="0x00000480" android:windowSoftInputMode="0x00000010"/>
+    <activity android:theme="@android:01030010" android:name="com.sina.weibo.sdk.share.ShareTransActivity" android:exported="false" android:launchMode="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@android:01030010" android:name="com.sina.weibo.sdk.share.ShareStoryActivity" android:exported="false" android:launchMode="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@android:01030010" android:name="com.sina.weibo.sdk.share.ShareChatActivity" android:exported="false" android:launchMode="1" android:configChanges="0x000004A0"/>
+    <activity android:theme="@android:01030010" android:name="com.sina.weibo.sdk.share.ShareResultActivity" android:launchMode="1" android:configChanges="0x000004A0">
+      <intent-filter>
+        <action android:name="com.sina.weibo.sdk.action.ACTION_SDK_REQ_ACTIVITY"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="com.sina.weibo.sdk.action.ACTION_SDK_REQ_STORY"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+    <provider android:name="androidx.lifecycle.ProcessLifecycleOwnerInitializer" android:exported="false" android:multiprocess="true" android:authorities="com.systoon.fushida.lifecycle-process"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.LiveResultActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.LiveActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.BestFaceActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.LiveStartActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.CloudwalkBankCardOCRActivity" android:screenOrientation="0"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.OcrActivity" android:screenOrientation="1"/>
+    <activity android:label="@7F100081" android:name="cn.cloudwalk.libproject.OcrCameraActivity" android:screenOrientation="0"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.CollectionSuccessActivity" android:launchMode="1" android:screenOrientation="1"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.CollectFailureActivity" android:launchMode="1" android:screenOrientation="1"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.FaceColorLivenessActivity" android:launchMode="1" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.FaceColorLivenessVideoActivity" android:launchMode="1" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.FaceSilenceLivenessActivity" android:launchMode="1" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.FaceActionLivenessActivity" android:launchMode="1" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.platform.ui.FaceActionLivenessVideoActivity" android:launchMode="1" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <meta-data android:name="x30_env" android:value="1"/>
+    <meta-data android:name="x6_env" android:value="1"/>
+    <meta-data android:name="x0_env" android:value="1"/>
+    <provider android:name="com.baidu.liantian.LiantianProvider" android:exported="false" android:authorities="com.systoon.fushida.liantian.ac.provider"/>
+    <activity android:theme="@7F1101DC" android:name="com.baidu.idl.face.api.CollectVerifyActivity" android:screenOrientation="1" android:hardwareAccelerated="true"/>
+    <service android:name="com.meizu.cloud.pushsdk.NotificationService" android:exported="true"/>
+    <receiver android:name="com.meizu.cloud.pushsdk.SystemReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="com.meizu.cloud.pushservice.action.PUSH_SERVICE_START"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.huawei.hms.support.api.push.PushMsgReceiver" android:permission="com.systoon.fushida.permission.PROCESS_PUSH_MSG" android:exported="true" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="com.huawei.intent.action.PUSH_DELAY_NOTIFY"/>
+        <action android:name="com.huawei.intent.action.PUSH"/>
+      </intent-filter>
+    </receiver>
+    <receiver android:name="com.huawei.hms.support.api.push.PushReceiver" android:permission="com.systoon.fushida.permission.PROCESS_PUSH_MSG" android:exported="true" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="com.huawei.android.push.intent.REGISTRATION"/>
+        <action android:name="com.huawei.android.push.intent.RECEIVE"/>
+      </intent-filter>
+    </receiver>
+    <service android:name="com.huawei.hms.support.api.push.service.HmsMsgService" android:enabled="true" android:exported="true" android:process=":pushservice" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="com.huawei.push.msg.NOTIFY_MSG"/>
+        <action android:name="com.huawei.push.msg.PASSBY_MSG"/>
+      </intent-filter>
+    </service>
+    <provider android:name="com.huawei.hms.support.api.push.PushProvider" android:readPermission="com.systoon.fushida.permission.PUSH_PROVIDER" android:writePermission="com.systoon.fushida.permission.PUSH_WRITE_PROVIDER" android:exported="true" android:authorities="com.systoon.fushida.huawei.push.provider"/>
+    <meta-data android:name="com.huawei.hms.client.service.name:push" android:value="push:6.5.0.300"/>
+    <meta-data android:name="com.huawei.hms.min_api_level:push:push" android:value="1"/>
+    <activity android:name="com.huawei.hms.support.api.push.TransActivity" android:exported="false"/>
+    <provider android:name="com.huawei.hms.aaid.InitProvider" android:exported="false" android:authorities="com.systoon.fushida.aaidinitprovider" android:initOrder="500"/>
+    <meta-data android:name="com.huawei.hms.client.service.name:opendevice" android:value="opendevice:6.3.0.305"/>
+    <meta-data android:name="com.huawei.hms.min_api_level:opendevice:push" android:value="1"/>
+    <meta-data android:name="com.huawei.hms.client.service.name:base" android:value="base:6.5.0.300"/>
+    <meta-data android:name="com.huawei.hms.min_api_level:base:hmscore" android:value="1"/>
+    <meta-data android:name="availableLoaded" android:value="yes"/>
+    <activity android:theme="@7F1100CF" android:name="com.huawei.hms.activity.BridgeActivity" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="3" android:configChanges="0x40002F84" android:hardwareAccelerated="true">
+      <meta-data android:name="hwc-theme" android:value="androidhwext:style/Theme.Emui.Translucent"/>
+    </activity>
+    <activity android:name="com.huawei.hms.activity.EnableServiceActivity" android:exported="false" android:configChanges="0x00000DA0"/>
+    <provider android:name="com.huawei.agconnect.core.provider.AGConnectInitializeProvider" android:exported="false" android:authorities="com.systoon.fushida.AGCInitializeProvider"/>
+    <service android:name="com.huawei.agconnect.core.ServiceDiscovery" android:exported="false"/>
+    <provider android:name="com.secneo.apkwrapper.CP" android:exported="false" android:authorities="com.systoon.fushida.CP" android:initOrder="2147483647"/>
+    <meta-data android:name="UMENG_CHANNEL" android:value="2102029"/>
+  </application>
+</manifest>

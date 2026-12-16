@@ -1,0 +1,15 @@
+# 原始样本与派生产物
+work/
+sources/
+tools/jadx/
+tools/*.zip
+
+# 抓包与 dump
+work/capture/
+work/dump/
+work/flows.mitm
+
+# 系统
+.DS_Store
+__pycache__/
+*.pyc

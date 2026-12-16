@@ -1,0 +1,216 @@
+{
+  "domain": [
+    {
+      "api.cmiconfig.systoon.com": [
+        "https://msgseal.t.email/toonconfig"
+      ]
+    },
+    {
+      "api.fushida.visitor.com": [
+        "https://org.app.fjnu.edu.cn/openplatform/touristFu.html"
+      ]
+    },
+    {
+      "fsdqrcode.vcard.zhengtoon.com": [
+        "https://fsdqrcode.app.fjnu.edu.cn/virtual-card"
+      ]
+    },
+    {
+      "api.workbench.torg.systoon.com": [
+        "https://org.app.fjnu.edu.cn/workbench"
+      ]
+    },
+    {
+      "api.receive.sensorsdata.com": [
+        "https://da.systoon.com/sa?project=default"
+      ]
+    },
+    {
+      "api.distribution.sensorsdata.com": [
+        "https://da.systoon.com/config/?project=default"
+      ]
+    },
+    {
+      "api.ocmconfig.systoon.com": [
+        "https://opmp.app.fjnu.edu.cn/appconfig"
+      ]
+    },
+    {
+      "api.account.systoon.com": [
+        "https://taccount.app.fjnu.edu.cn/toonuser"
+      ]
+    },
+    {
+      "api.tsearch.systoon.com": [
+        "https://search.app.fjnu.edu.cn/search"
+      ]
+    },
+    {
+      "api.torg.systoon.com": [
+        "https://org.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "api.gvcontact.systoon.com": [
+        "https://govcontact.app.fjnu.edu.cn/govcontact"
+      ]
+    },
+    {
+      "api.headline.systoon.com": [
+        "https://content.app.fjnu.edu.cn/headline"
+      ]
+    },
+    {
+      "api.contentsupport.systoon.com": [
+        "https://content.app.fjnu.edu.cn/support"
+      ]
+    },
+    {
+      "api.homepage.fzinterown.systoon.com": [
+        "https://convphoto.app.fjnu.edu.cn/app/index.html#/list"
+      ]
+    },
+    {
+      "api.group.systoon.com": [
+        "https://content.app.fjnu.edu.cn/groupapi"
+      ]
+    },
+    {
+      "api.report.systoon.com": [
+        "https://content.app.fjnu.edu.cn/report"
+      ]
+    },
+    {
+      "api.audit.systoon.com": [
+        "https://content.app.fjnu.edu.cn/audit"
+      ]
+    },
+    {
+      "api.homepage.fzinterpub.systoon.com": [
+        "https://convphoto.app.fjnu.edu.cn/app/index.html#/issue"
+      ]
+    },
+    {
+      "api.homepage.fzinteraction.systoon.com": [
+        "https://convphoto.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.operating.systoon.com": [
+        "https://content.app.fjnu.edu.cn/operating"
+      ]
+    },
+    {
+      "api.visitor.systoon.com": [
+        "https://syother.app.fjnu.edu.cn/web/nologin/nologin.html"
+      ]
+    },
+    {
+      "fsdqrcode.zhengtoon.com": [
+        "https://fsdqrcode.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "api.workbench.torg.xijiaoda.com": [
+        "https://org.app.fjnu.edu.cn/workbench/"
+      ]
+    },
+    {
+      "api.xijiaoda.auth.com": [
+        "https://org.app.fjnu.edu.cn/openplatform/"
+      ]
+    },
+    {
+      "api.matters.systoon.com": [
+        "https://matters.app.fjnu.edu.cn/matters-api/"
+      ]
+    },
+    {
+      "api.tpushregister.systoon.com": [
+        "https://tmailc.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "api.certification.systoon.com": [
+        "http://uias.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.tmailvframe.systoon.com": [
+        "http://convert.toon.mobi/vframeByUrl"
+      ]
+    },
+    {
+      "api.contact.systoon.com": [
+        "orgmy.app.fjnu.edu.cn:8099"
+      ]
+    },
+    {
+      "api.ecard.systoon.com": [
+        "http://ecardui.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.homepage.systoon.com": [
+        "http://custom.app.fjnu.edu.cn/homepage_dz"
+      ]
+    },
+    {
+      "api.certservice.systoon.com": [
+        "http://uias.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.tnotice.systoon.com": [
+        "https://noticeapp.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.media-bank.systoon.com": [
+        "http://mediabank.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.temail-gateway.systoon.com": [
+        "tmail.app.fjnu.edu.cn:8088"
+      ]
+    },
+    {
+      "api.push-gw.systoon.com": [
+        "http://pushgw.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "api.temail-auth.systoon.com": [
+        "http://tmail.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "api.temail-image-storage.systoon.com": [
+        "http://avatar.app.fjnu.edu.cn/"
+      ]
+    },
+    {
+      "api.temail-domain.systoon.com": [
+        "http://tmail.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "otm.temail.manage": [
+        "http://tmail.app.fjnu.edu.cn/otm/public"
+      ]
+    },
+    {
+      "api.cardchainservice.com": [
+        "http://cardproxy.app.fjnu.edu.cn"
+      ]
+    },
+    {
+      "tt.tt": [
+        "http://tt.tt"
+      ]
+    }
+  ]
+}
+
+
