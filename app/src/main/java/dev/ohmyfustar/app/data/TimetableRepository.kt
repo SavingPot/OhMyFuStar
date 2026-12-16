@@ -40,12 +40,13 @@ data class LoadResult(
 
 private data class QueryResult(val timetable: Timetable, val raw: String)
 
-class TimetableRepository {
+class TimetableRepository(private val persistence: CookiePersistence? = null) {
     private val cookieStore = mutableListOf<Cookie>()
     private val lock = Any()
 
-    /** True after a successful OAuth GET; lets refreshes skip the 3s redirect chain. */
-    private var sessionReady = false
+    init {
+        persistence?.load()?.let { cookieStore.addAll(it) }
+    }
 
     private val cookieJar = object : CookieJar {
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
@@ -58,6 +59,7 @@ class TimetableRepository {
                     }
                     cookieStore.add(cookie)
                 }
+                persistence?.save(cookieStore.toList())
             }
         }
 
@@ -171,18 +173,18 @@ class TimetableRepository {
                     "redirect -> ${finalUrl.host}${finalUrl.encodedPath} (${response.code})"
                 )
             }
-            sessionReady = true
             return response.body?.string().orEmpty()
         }
     }
 
     private fun queryWithRetry(oauthUrl: String, semester: Semester, week: Int): QueryResult {
-        if (!sessionReady) openSession(oauthUrl)
+        if (synchronized(lock) { cookieStore.isEmpty() }) openSession(oauthUrl)
         return try {
             query(semester, week)
         } catch (e: TokenExpiredException) {
             Log.d(TAG, "session expired, re-minting")
-            sessionReady = false
+            synchronized(lock) { cookieStore.clear() }
+            persistence?.save(emptyList())
             openSession(oauthUrl)
             query(semester, week)
         }

@@ -3,6 +3,8 @@ package dev.ohmyfustar.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ohmyfustar.app.data.CookieCodec
+import dev.ohmyfustar.app.data.CookiePersistence
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.TimetableRepository
 import dev.ohmyfustar.app.data.TokenExpiredException
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Cookie
 
 data class UiState(
     val token: String? = null,
@@ -33,7 +36,16 @@ data class UiState(
 
 class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("ohmyfustar", 0)
-    private val repository = TimetableRepository()
+    private val repository = TimetableRepository(
+        object : CookiePersistence {
+            override fun load(): List<Cookie> =
+                CookieCodec.decode(prefs.getString("cookies", null))
+
+            override fun save(cookies: List<Cookie>) {
+                prefs.edit().putString("cookies", CookieCodec.encode(cookies)).apply()
+            }
+        }
+    )
 
     private val _state = MutableStateFlow(
         UiState(
@@ -56,7 +68,9 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     private var job: Job? = null
 
     init {
-        if (_state.value.token != null) refresh()
+        val token = _state.value.token
+        val fresh = System.currentTimeMillis() - prefs.getLong("cache_time", 0L) < 10 * 60_000L
+        if (token != null && !fresh) refresh()
     }
 
     fun importToken(url: String) {
@@ -80,8 +94,19 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearToken() {
-        prefs.edit().remove("oauth_url").apply()
-        _state.update { it.copy(token = null, timetable = null, error = null) }
+        prefs.edit()
+            .remove("oauth_url")
+            .remove("cookies")
+            .remove("cache_json")
+            .remove("cache_xnm")
+            .remove("cache_xqm")
+            .remove("cache_week1")
+            .remove("cache_detected")
+            .remove("cache_time")
+            .apply()
+        _state.update {
+            it.copy(token = null, timetable = null, detected = "", error = null)
+        }
     }
 
     fun refresh() {
@@ -128,6 +153,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                     .putInt("cache_week", result.week)
                     .putInt("cache_current_week", newCurrentWeek)
                     .putInt("last_week", result.week)
+                    .putLong("cache_time", System.currentTimeMillis())
                     .apply()
                 _state.update {
                     it.copy(

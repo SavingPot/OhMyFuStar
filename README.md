@@ -149,8 +149,9 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 ### 性能
 
-- **首次启动**：需要走一次 OAuth 换票（约 3 秒），期间显示上次缓存的课表。
-- **刷新 / 切周**：复用 `JSESSIONID` + 学期缓存，只发一个查询请求，通常 0.4–0.8 秒。
+- **首次导入 / 会话失效**：需要走一次 OAuth 换票（约 3 秒）。
+- **冷启动**：先显示本地缓存；10 分钟内再次打开完全不联网。
+- **刷新 / 切周**：复用持久化的 `JSESSIONID` + 学期缓存，只发一个查询请求，通常 0.4–0.8 秒；进程重启后也不需要重新换票。
 - 学期缓存命中条件：今天在「第 1 周周一 + 20 周」区间内；学期变化会自动重新识别。
 - 教务系统本身仍可能偶发 1–5 秒响应，属服务端波动。
 
@@ -158,7 +159,7 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 - **学期自动识别**：换票后会查询候选学期的第 1 周日期，判断今天落在哪个区间；设置里留空即自动，也可以手动填 `xnm` / `xqm` 覆盖。
 - 周次按教务返回的第 1 周周一自动推算，也可以手动切上一周/下一周。
-- token 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
+- token 与教务会话 cookie 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
 - 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
 - 目前只有 debug 签名，未配置 release 签名与混淆。
 
