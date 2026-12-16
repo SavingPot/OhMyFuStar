@@ -286,6 +286,9 @@ private fun WeekNav(
 @Composable
 private fun WeekGrid(timetable: Timetable, week: Int) {
     val cell = 64.dp
+    val gap = 4.dp
+    val row = cell + gap
+    val totalHeight = row * 12
     val timeCol = 44.dp
     val todayIso = LocalDate.now().toString()
     val primary = MaterialTheme.colorScheme.primary
@@ -329,28 +332,28 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 for (p in 1..12) {
-                    Column(
-                        Modifier.height(cell),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
+                    Box(Modifier.height(cell)) {
                         Text(
                             "$p",
+                            modifier = Modifier.align(Alignment.Center),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             PERIOD_TIMES.getOrNull(p - 1)?.first ?: "",
+                            modifier = Modifier.align(Alignment.TopCenter),
                             fontSize = 8.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         )
                         Text(
                             PERIOD_TIMES.getOrNull(p - 1)?.second ?: "",
+                            modifier = Modifier.align(Alignment.BottomCenter),
                             fontSize = 8.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         )
                     }
+                    if (p < 12) Spacer(Modifier.height(gap))
                 }
             }
             for (day in 1..7) {
@@ -358,7 +361,7 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(cell * 12)
+                        .height(totalHeight)
                         .then(
                             if (isToday) {
                                 Modifier
@@ -375,13 +378,14 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                     timetable.courses
                         .filter { it.weekday == day && week in it.weeks }
                         .forEach { course ->
+                            val span = course.endPeriod - course.startPeriod + 1
                             Surface(
                                 color = colorFor(course.name),
                                 shape = RoundedCornerShape(5.dp),
                                 modifier = Modifier
                                     .padding(1.dp)
-                                    .offset(y = cell * (course.startPeriod - 1))
-                                    .height(cell * (course.endPeriod - course.startPeriod + 1))
+                                    .offset(y = row * (course.startPeriod - 1))
+                                    .height(cell * span + gap * (span - 1))
                                     .fillMaxWidth(),
                             ) {
                                 Column(Modifier.padding(3.dp)) {
