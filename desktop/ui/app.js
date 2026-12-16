@@ -261,6 +261,10 @@ async function openSettings() {
   $("xnm").value = st.xnm || "";
   $("xqm").value = st.xqm || "";
   $("oauthUrl").value = "";
+  $("qrPanel").classList.add("hidden");
+  $("qrSvg").innerHTML = "";
+  $("tokenUrl").value = "";
+  $("showQr").textContent = "显示二维码";
   $("settingsDialog").showModal();
 }
 
@@ -320,6 +324,24 @@ $("importRepo").addEventListener("click", async () => {
     const url = await invoke("import_from_repo");
     $("oauthUrl").value = url;
     $("oauthState").textContent = "token: 已导入";
+  } catch (err) {
+    showError(String(err));
+  }
+});
+
+$("showQr").addEventListener("click", async () => {
+  const panel = $("qrPanel");
+  if (!panel.classList.contains("hidden")) {
+    panel.classList.add("hidden");
+    $("showQr").textContent = "显示二维码";
+    return;
+  }
+  try {
+    const token = await invoke("token_qr");
+    $("qrSvg").innerHTML = token.svg;
+    $("tokenUrl").value = token.url;
+    panel.classList.remove("hidden");
+    $("showQr").textContent = "隐藏二维码";
   } catch (err) {
     showError(String(err));
   }

@@ -45,7 +45,17 @@
   <dialog id="settingsDialog">
     <form method="dialog" class="dialog">
       <h2>设置</h2>
-      <p class="hint" id="oauthState">token: 未导入</p>
+      <div class="token-panel">
+        <div class="token-row">
+          <span class="hint" id="oauthState">token: 未导入</span>
+          <button type="button" id="showQr" class="link-btn">显示二维码</button>
+        </div>
+        <div id="qrPanel" class="hidden">
+          <div id="qrSvg" class="qr"></div>
+          <textarea id="tokenUrl" rows="2" readonly></textarea>
+          <p class="hint">二维码包含 token，仅用于向手机端导入，请勿截图外传。</p>
+        </div>
+      </div>
       <label class="field">换票 URL
         <textarea id="oauthUrl" rows="3" placeholder="https://org.app.fjnu.edu.cn/workbench/..."></textarea>
       </label>

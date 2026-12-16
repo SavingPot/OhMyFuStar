@@ -423,12 +423,58 @@ fn import_from_repo(state: tauri::State<AppState>) -> Result<String, String> {
     Ok(url)
 }
 
+#[derive(Serialize)]
+struct TokenPayload {
+    url: String,
+    svg: String,
+}
+
+#[tauri::command]
+fn token_qr(state: tauri::State<AppState>) -> Result<TokenPayload, String> {
+    let url = {
+        let cfg = state.inner.config.lock().unwrap();
+        cfg.oauth_url.clone()
+    };
+    if url.is_empty() {
+        return Err("还没有 token".to_string());
+    }
+    let code = qrcode::QrCode::new(url.as_bytes()).map_err(|e| e.to_string())?;
+    let svg = code
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(240, 240)
+        .quiet_zone(true)
+        .build();
+    Ok(TokenPayload { url, svg })
+}
+
 #[tauri::command]
 fn log_from_js(msg: String) {
     eprintln!("[js] {msg}");
 }
 
 fn headless() {
+    if std::env::args().any(|arg| arg == "--qr") {
+        let path = std::env::var("HOME")
+            .map(|h| PathBuf::from(h).join(".config/dev.ohmyfustar.desktop/config.json"))
+            .unwrap();
+        let cfg: Config = fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        if cfg.oauth_url.is_empty() {
+            eprintln!("error: no token in {path:?}");
+            std::process::exit(1);
+        }
+        let code = qrcode::QrCode::new(cfg.oauth_url.as_bytes()).expect("qr");
+        let svg = code
+            .render::<qrcode::render::svg::Color>()
+            .min_dimensions(240, 240)
+            .quiet_zone(true)
+            .build();
+        println!("qr ok url_len={} svg_len={}", cfg.oauth_url.len(), svg.len());
+        return;
+    }
+
     let path = std::env::temp_dir().join("ohmyfustar-headless.json");
     let cfg: Config = fs::read_to_string(&path)
         .ok()
@@ -462,7 +508,10 @@ fn headless() {
 }
 
 fn main() {
-    if std::env::args().skip(1).any(|arg| arg == "--headless") {
+    if std::env::args()
+        .skip(1)
+        .any(|arg| arg == "--headless" || arg == "--qr")
+    {
         headless();
         return;
     }
@@ -502,6 +551,7 @@ fn main() {
             load_timetable,
             save_settings,
             import_from_repo,
+            token_qr,
             log_from_js
         ])
         .run(tauri::generate_context!())
