@@ -111,6 +111,77 @@ systemctl --user enable --now ohmyfustar-probe.timer   # 登录后每小时一�
 systemctl --user list-timers ohmyfustar-probe.timer
 ```
 
+## 重新抓包流程
+
+以下情况需要重抓：`token_probe.py` 报 `expired`、想确认新接口、或要看新的 H5 页面。
+
+### 前置
+
+- 电脑能访问 `jwglxt.fjnu.edu.cn`（校园网/VPN）；
+- 手机开启 USB 调试，`adb devices` 能看到设备；
+- mitmproxy 已装在 `.venv-tools/`（没有就 `python3 -m venv .venv-tools && .venv-tools/bin/pip install mitmproxy`）。
+
+### 步骤
+
+```bash
+cd /mnt/projects/Tools/Android/OhMyFuStar
+
+# 1) 启动抓包（首次运行会生成 ~/.mitmproxy 下的 CA）
+.venv-tools/bin/mitmdump -s tools/capture.py --listen-port 8080 -w work/flows.mitm
+
+# 2) 另开一个终端：建立反向代理并设置系统代理
+adb reverse tcp:8080 tcp:8080
+adb shell settings put global http_proxy 127.0.0.1:8080
+
+# 3) 导出 CA 并推到手机（DER 格式，扩展名 .crt）
+openssl x509 -in ~/.mitmproxy/mitmproxy-ca-cert.pem -outform DER \
+  -out work/mitmproxy-ca-cert.crt
+adb push work/mitmproxy-ca-cert.crt /sdcard/Download/
+
+# 4) 可选：同时开 logcat，token 的换票 URL 也会出现在日志里
+adb logcat -c
+adb logcat -v time > work/logcat.txt
+```
+
+手机上：
+
+1. 设置 → 密码与安全 → 系统安全 → 加密与凭据 → 安装证书 → CA 证书 → 仍要安装 → 选 `Download/mitmproxy-ca-cert.crt`；
+2. 浏览器打开 `http://mitm.it`，能看到证书状态页说明代理通了；
+3. 打开 **福star → 个人课表查询**，停留十几秒。
+
+回到电脑，验证并提取：
+
+```bash
+grep -a 'xskbcxMobile_cxXsgrkb' work/mitm.log | tail        # 应看到 200
+python3 tools/fetch_kb.py --week <当前周次>                  # 自动从新抓包/日志取 token
+```
+
+### 收尾（重要）
+
+不清理会导致手机断网或 HTTPS 报错：
+
+```bash
+adb shell settings delete global http_proxy
+adb reverse --remove-all
+# 停掉 mitmdump（Ctrl-C 或 kill）
+adb shell rm -f /sdcard/Download/mitmproxy-ca-cert.crt
+```
+
+然后在手机「用户凭据」里删除 mitmproxy 证书。
+
+### 轻量方案：只续 token，不抓包
+
+如果只是 token 过期，不需要看请求内容，可以只开 logcat（不需要证书和代理）：
+
+```bash
+adb logcat -c
+adb logcat -v time > work/logcat.txt      # 保持运行
+# 手机上打开一次「个人课表查询」
+python3 tools/fetch_kb.py                  # 自动从 work/logcat.txt 找新的换票 URL
+```
+
+当前版本 App 会把 `getOauthCodeNew` 的完整 URL 打进日志；若某天日志里没有了，再回到上面的完整抓包流程。
+
 ## 下一步
 
 1. token 寿命：每天手动跑一次 `tools/token_probe.py`，记录 `expired` 出现的时间，再决定是否需要全自动登录。
