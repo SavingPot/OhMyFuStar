@@ -37,17 +37,7 @@
       <label class="jump-field">第
         <select id="weekSelect" title="周次"></select> 周
       </label>
-      <label class="jump-field">
-        <select id="daySelect" title="星期">
-          <option value="1">周一</option>
-          <option value="2">周二</option>
-          <option value="3">周三</option>
-          <option value="4">周四</option>
-          <option value="5">周五</option>
-          <option value="6">周六</option>
-          <option value="7">周日</option>
-        </select>
-      </label>
+      <button id="pickDate" class="text-btn">选择日期</button>
       <button id="jumpToday" class="text-btn">今天</button>
     </div>
 
@@ -114,6 +104,20 @@
         <button type="button" id="saveSettings" class="primary">保存</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dateDialog">
+    <div class="dialog">
+      <h2>跳转到日期</h2>
+      <label class="field">选择日期
+        <input type="date" id="jumpDate" />
+      </label>
+      <p class="hint">跳到该日期所在的周，并显示当天的课程。</p>
+      <div class="dialog-actions">
+        <button type="button" id="closeDate">取消</button>
+        <button type="button" id="goDate" class="primary">跳转</button>
+      </div>
+    </div>
   </dialog>
 
   <script src="app.js"></script>

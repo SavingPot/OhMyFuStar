@@ -215,7 +215,7 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 快捷键：`←` / `→` 或 `H` / `L` 切换周，`Tab` 切换周视图/今日，`T` 回到今天。
 
-顶部「跳转」栏可直接选周、选星期，或点「今天」；周视图里点日期标题可进入那一天的课程列表。
+顶部「跳转」栏可直接选周、点「选择日期」跳到任意一天，或点「今天」；周视图里点日期标题也能进入那一天的课程列表。
 
 ```bash
 # 构建（首次会拉取 Rust 依赖，走 desktop/.cargo/config.toml 里的镜像）

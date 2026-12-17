@@ -180,7 +180,6 @@ function renderJump() {
     ).join("");
   }
   sel.value = String(state.week);
-  $("daySelect").value = String(state.selectedDay);
 }
 
 function stepDay(delta) {
@@ -203,6 +202,67 @@ async function jumpToToday() {
   state.selectedDay = weekdayToday();
   await load(null);
   setTab("today");
+}
+
+function isoFromDate(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function parseIso(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Monday of week 1, derived from the loaded week's dates. */
+function firstMonday() {
+  const dates = state.data?.dates || [];
+  if (!dates.length) return null;
+  const monday = parseIso(dates[0]);
+  monday.setDate(monday.getDate() - (state.week - 1) * 7);
+  return monday;
+}
+
+function selectedDateIso() {
+  return (state.data?.dates || [])[state.selectedDay - 1] || isoToday();
+}
+
+function openDatePicker() {
+  const monday = firstMonday();
+  if (!monday) return;
+  const input = $("jumpDate");
+  input.value = selectedDateIso();
+  input.min = isoFromDate(monday);
+  const end = new Date(monday);
+  end.setDate(end.getDate() + 30 * 7 - 1);
+  input.max = isoFromDate(end);
+  $("dateDialog").showModal();
+}
+
+function jumpToDate(iso) {
+  const monday = firstMonday();
+  if (!monday || !iso) return false;
+  const target = parseIso(iso);
+  const days = Math.round((target - monday) / 86400000);
+  const week = Math.floor(days / 7) + 1;
+  const day = target.getDay() === 0 ? 7 : target.getDay();
+  if (week < 1 || week > 30) {
+    showError("日期不在本学期课表范围内");
+    return false;
+  }
+  hideError();
+  if (week !== state.week) {
+    load(week).then(() => {
+      if (state.week === week) {
+        state.selectedDay = day;
+        setTab("today");
+      }
+    });
+  } else {
+    state.selectedDay = day;
+    setTab("today");
+  }
+  return true;
 }
 
 function renderWeek(d) {
@@ -395,14 +455,17 @@ $("weekSelect").addEventListener("change", (event) => {
   const week = parseInt(event.target.value, 10);
   if (week) load(week);
 });
-$("daySelect").addEventListener("change", (event) => {
-  const day = parseInt(event.target.value, 10);
-  if (day >= 1 && day <= 7) {
-    state.selectedDay = day;
-    setTab("today");
+$("pickDate").addEventListener("click", openDatePicker);
+$("jumpToday").addEventListener("click", jumpToToday);
+$("closeDate").addEventListener("click", () => $("dateDialog").close());
+$("goDate").addEventListener("click", () => {
+  if (jumpToDate($("jumpDate").value)) $("dateDialog").close();
+});
+$("jumpDate").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && jumpToDate($("jumpDate").value)) {
+    $("dateDialog").close();
   }
 });
-$("jumpToday").addEventListener("click", jumpToToday);
 $("settings").addEventListener("click", openSettings);
 $("errorAction").addEventListener("click", openSettings);
 $("closeSettings").addEventListener("click", () => $("settingsDialog").close());
@@ -437,7 +500,7 @@ $("importRepo").addEventListener("click", async () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  const dialogOpen = $("settingsDialog").open;
+  const dialogOpen = $("settingsDialog").open || $("dateDialog").open;
   const tag = (event.target?.tagName || "").toLowerCase();
   const typing = ["input", "textarea", "select"].includes(tag);
   if (dialogOpen || typing || event.ctrlKey || event.metaKey || event.altKey) return;
