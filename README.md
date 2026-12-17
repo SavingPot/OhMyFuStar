@@ -2,7 +2,7 @@
 
 从福star（福建师范大学，`com.systoon.fushida`）中提取个人课表功能的研究项目。
 
-当前阶段：**已跑通课表数据导出**。静态侦察见 [notes/01-recon.md](notes/01-recon.md)，抓包与接口逆向见 [notes/02-timetable-api.md](notes/02-timetable-api.md)。
+当前阶段：**已跑通课表数据导出**。静态侦察见 [notes/01-recon.md](notes/01-recon.md)，抓包与接口逆向见 [notes/02-timetable-api.md](notes/02-timetable-api.md)，完整的接口 / 字段 / 客户端 CodeMap 见 [CODE_MAP.md](CODE_MAP.md)。
 
 ## 目录
 
@@ -21,6 +21,7 @@
 | `tools/build_app.sh` | 构建 Android APK（可加 `--install` 直接装到手机） |
 | `app/` | 原生 Android 客户端（Kotlin + Compose） |
 | `notes/` | 侦察报告、domains 映射、manifest |
+| `CODE_MAP.md` | 福Star H5 / 教务接口的 CodeMap、字段与算法手册 |
 
 ## 快速结论
 
