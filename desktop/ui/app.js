@@ -85,7 +85,6 @@ function parseData(raw) {
         weeks: parseWeeks(c.zcd),
         room: c.cdmc || "",
         teacher: c.xm || "",
-        adjusted: String(c.jxbsftkbj ?? "0") === "1",
       };
     })
     .filter(Boolean);
@@ -192,7 +191,7 @@ function renderWeek(d) {
         block.style.top = `${(c.start - 1) * (CELL + GAP)}px`;
         block.style.height = `${span * CELL + (span - 1) * GAP}px`;
         block.style.background = hashColor(c.name);
-        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调</span>' : ""}`;
+        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>`;
         block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}`;
         col.appendChild(block);
       });
@@ -221,7 +220,6 @@ function renderToday(d) {
     card.innerHTML = `
       <h3>${escapeHtml(c.name)}</h3>
       <p>${start}–${end} · ${c.start}-${c.end} 节</p>
-      ${c.adjusted ? '<p class="adjust">调课</p>' : ""}
       <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
       <p class="dim">周次: ${c.weeks.join(",")}</p>`;
     view.appendChild(card);

@@ -458,43 +458,22 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                                     .height(cell * span + gap * (span - 1))
                                     .fillMaxWidth(),
                             ) {
-                                Box(Modifier.fillMaxSize()) {
-                                    Column(Modifier.padding(3.dp)) {
-                                        Text(
-                                            course.name,
-                                            fontSize = 10.sp,
-                                            lineHeight = 12.sp,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            course.room,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    if (course.adjusted) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.error,
-                                            shape = RoundedCornerShape(4.dp),
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(2.dp),
-                                        ) {
-                                            Text(
-                                                "调",
-                                                color = MaterialTheme.colorScheme.onError,
-                                                fontSize = 8.sp,
-                                                modifier = Modifier.padding(
-                                                    horizontal = 3.dp,
-                                                    vertical = 1.dp,
-                                                ),
-                                            )
-                                        }
-                                    }
+                                Column(Modifier.padding(3.dp)) {
+                                    Text(
+                                        course.name,
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        course.room,
+                                        fontSize = 9.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
@@ -552,14 +531,6 @@ private fun CourseCard(course: Course) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (course.adjusted) {
-                Text(
-                    "调课",
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
             val meta = listOfNotNull(
                 course.room.takeIf { it.isNotBlank() },
                 course.teacher.takeIf { it.isNotBlank() },
