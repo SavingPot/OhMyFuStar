@@ -330,6 +330,7 @@ fun parseTimetable(text: String): Timetable {
                     room = o.optString("cdmc"),
                     teacher = o.optString("xm"),
                     className = o.optString("jxbmc"),
+                    adjusted = o.optInt("jxbsftkbj") == 1,
                 )
             )
         }
