@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,7 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
@@ -523,6 +527,11 @@ private fun WeekGrid(timetable: Timetable, week: Int, onDayClick: (Int) -> Unit)
                             Surface(
                                 color = colorFor(course.name, dark),
                                 shape = RoundedCornerShape(5.dp),
+                                border = if (course.adjusted) {
+                                    BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+                                } else {
+                                    null
+                                },
                                 modifier = Modifier
                                     .padding(1.dp)
                                     .offset(y = row * (course.startPeriod - 1))
@@ -544,7 +553,11 @@ private fun WeekGrid(timetable: Timetable, week: Int, onDayClick: (Int) -> Unit)
                                             fontSize = 9.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = if (course.adjustNote.contains("教室")) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
                                         )
                                     }
                                     if (course.adjusted) {
@@ -664,12 +677,24 @@ private fun CourseCard(course: Course) {
                     fontWeight = FontWeight.Medium,
                 )
             }
-            val meta = listOfNotNull(
-                course.room.takeIf { it.isNotBlank() },
-                course.teacher.takeIf { it.isNotBlank() },
-            ).joinToString(" · ")
-            if (meta.isNotEmpty()) {
-                Text(meta, fontSize = 12.sp)
+            if (course.room.isNotBlank() || course.teacher.isNotBlank()) {
+                val roomColor = if (course.adjustNote.contains("教室")) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+                Text(
+                    buildAnnotatedString {
+                        if (course.room.isNotBlank()) {
+                            withStyle(SpanStyle(color = roomColor)) { append(course.room) }
+                        }
+                        if (course.room.isNotBlank() && course.teacher.isNotBlank()) {
+                            append(" · ")
+                        }
+                        if (course.teacher.isNotBlank()) append(course.teacher)
+                    },
+                    fontSize = 12.sp,
+                )
             }
             Text(
                 "周次: " + course.weeks.joinToString(","),

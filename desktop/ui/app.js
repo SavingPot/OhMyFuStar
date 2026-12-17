@@ -101,6 +101,10 @@ function parseData(raw) {
   return { year: xs.XNMC || "", term: xs.XQMMC || "", dates, courses };
 }
 
+function roomChanged(course) {
+  return Boolean(course.adjustNote && course.adjustNote.includes("教室"));
+}
+
 function hashColor(name) {
   const palette = darkMedia.matches ? COLORS_DARK : COLORS;
   let h = 0;
@@ -313,7 +317,8 @@ function renderWeek(d) {
         block.style.top = `${(c.start - 1) * (CELL + GAP)}px`;
         block.style.height = `${span * CELL + (span - 1) * GAP}px`;
         block.style.background = hashColor(c.name);
-        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调课</span>' : ""}`;
+        const roomClass = roomChanged(c) ? " adjust-room" : "";
+        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room${roomClass}">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调课</span>' : ""}`;
         block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}${c.adjusted ? "\n调课 · " + c.adjustNote : ""}`;
         col.appendChild(block);
       });
@@ -348,7 +353,7 @@ function renderToday(d) {
         <h3>${escapeHtml(c.name)}</h3>
         <p>${start}–${end} · ${c.start}-${c.end} 节</p>
         ${c.adjusted ? `<p class="adjust">调课 · ${escapeHtml(c.adjustNote)}</p>` : ""}
-        <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
+        <p>${c.room ? `<span class="${roomChanged(c) ? "adjust-room" : ""}">${escapeHtml(c.room)}</span>` : ""}${c.room && c.teacher ? " · " : ""}${c.teacher ? escapeHtml(c.teacher) : ""}</p>
         <p class="dim">周次: ${c.weeks.join(",")}</p>`;
       view.appendChild(card);
     });
