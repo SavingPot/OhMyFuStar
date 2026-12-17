@@ -309,12 +309,12 @@ function renderWeek(d) {
       .forEach((c) => {
         const span = c.end - c.start + 1;
         const block = document.createElement("div");
-        block.className = "course";
+        block.className = "course" + (c.adjusted ? " adjusted" : "");
         block.style.top = `${(c.start - 1) * (CELL + GAP)}px`;
         block.style.height = `${span * CELL + (span - 1) * GAP}px`;
         block.style.background = hashColor(c.name);
-        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调</span>' : ""}`;
-        block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}`;
+        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调课</span>' : ""}`;
+        block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}${c.adjusted ? "\n调课 · " + c.adjustNote : ""}`;
         col.appendChild(block);
       });
     days.appendChild(col);

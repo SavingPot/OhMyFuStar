@@ -342,16 +342,22 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
   .dialog-actions .primary { color: #16205a; }
 }
 
+.course.adjusted {
+  outline: 2px solid #b3261e;
+  outline-offset: -2px;
+}
 .course .adjust-badge {
   position: absolute;
   top: 2px;
   right: 2px;
+  z-index: 1;
   background: #b3261e;
   color: #fff;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1;
-  padding: 2px 3px;
-  border-radius: 4px;
+  padding: 3px 4px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75);
 }
 .card p.adjust { color: #b3261e; font-weight: 500; }
 
