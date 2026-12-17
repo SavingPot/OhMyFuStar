@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -638,6 +638,144 @@ fn detect_semester(
     Err("无法识别当前学期，请在设置里填写 xnm/xqm".to_string())
 }
 
+fn parse_period_range(jcs: &str) -> Option<(i64, i64)> {
+    let digits: String = jcs
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '-')
+        .collect();
+    match digits.split_once('-') {
+        Some((a, b)) => Some((a.parse().ok()?, b.parse().ok()?)),
+        None => {
+            let value = digits.parse().ok()?;
+            Some((value, value))
+        }
+    }
+}
+
+fn regular_profile(course: &Value) -> Option<(String, i64, i64, i64, String)> {
+    let id = course.get("jxb_id").and_then(|v| v.as_str())?.to_string();
+    let zcd = course.get("zcd").and_then(|v| v.as_str()).unwrap_or("").trim();
+    if id.is_empty() || zcd.starts_with('第') {
+        return None;
+    }
+    let (start, end) = parse_period_range(
+        course.get("jcs").and_then(|v| v.as_str()).unwrap_or(""),
+    )?;
+    let weekday = course.get("xqj").and_then(json_i64)?;
+    let room = course
+        .get("cdmc")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    Some((id, weekday, start, end, room))
+}
+
+fn adjustment_state(
+    course: &Value,
+    periods: (i64, i64),
+    regular: &(i64, i64, i64, String),
+) -> (bool, String) {
+    let (weekday, rs, re, room) = regular;
+    let (start, end) = periods;
+    let time_changed = course.get("xqj").and_then(json_i64) != Some(*weekday)
+        || start != *rs
+        || end != *re;
+    let this_room = course
+        .get("cdmc")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    let room_changed = !this_room.is_empty() && !room.is_empty() && this_room != room;
+    let note = if time_changed && room_changed {
+        "时间、教室调整"
+    } else if time_changed {
+        "时间调整"
+    } else if room_changed {
+        "教室调整"
+    } else {
+        ""
+    };
+    (time_changed || room_changed, note.to_string())
+}
+
+fn annotate_adjustments(
+    inner: &Inner,
+    oauth_url: &str,
+    semester: &(String, String),
+    week: u32,
+    raw: &str,
+) -> String {
+    let Ok(mut root) = serde_json::from_str::<Value>(raw) else {
+        return raw.to_string();
+    };
+    let Some(list) = root.get("kbList").and_then(|v| v.as_array()).cloned() else {
+        return raw.to_string();
+    };
+
+    let mut profiles: HashMap<String, (i64, i64, i64, String)> = HashMap::new();
+    for course in &list {
+        if let Some((id, weekday, start, end, room)) = regular_profile(course) {
+            profiles.entry(id).or_insert((weekday, start, end, room));
+        }
+    }
+
+    let mut unknown: HashSet<String> = HashSet::new();
+    for course in &list {
+        let id = course.get("jxb_id").and_then(|v| v.as_str()).unwrap_or("");
+        let zcd = course.get("zcd").and_then(|v| v.as_str()).unwrap_or("").trim();
+        if zcd.starts_with('第') && !id.is_empty() && !profiles.contains_key(id) {
+            unknown.insert(id.to_string());
+        }
+    }
+
+    if !unknown.is_empty() {
+        for reference in [2u32, 8, 12, 16] {
+            if reference == week {
+                continue;
+            }
+            if unknown.iter().all(|id| profiles.contains_key(id)) {
+                break;
+            }
+            if let Ok((_, value)) = query_with_retry(inner, oauth_url, semester, reference) {
+                if let Some(array) = value.get("kbList").and_then(|v| v.as_array()) {
+                    for course in array {
+                        if let Some((id, weekday, start, end, room)) = regular_profile(course) {
+                            profiles.entry(id).or_insert((weekday, start, end, room));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(array) = root.get_mut("kbList").and_then(|v| v.as_array_mut()) {
+        for course in array {
+            let zcd = course
+                .get("zcd")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            let mut adjusted = false;
+            let mut note = String::new();
+            if zcd.starts_with('第') {
+                let id = course.get("jxb_id").and_then(|v| v.as_str()).unwrap_or("");
+                let periods = parse_period_range(
+                    course.get("jcs").and_then(|v| v.as_str()).unwrap_or(""),
+                );
+                if let (Some(periods), Some(regular)) = (periods, profiles.get(id)) {
+                    (adjusted, note) = adjustment_state(course, periods, regular);
+                }
+            }
+            course["adjusted"] = serde_json::json!(adjusted);
+            course["adjustNote"] = serde_json::json!(note);
+        }
+    }
+
+    root.to_string()
+}
+
 fn load_impl(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload, String> {
     match load_once(inner, forced_week) {
         Err(msg) if is_expired(&msg) => {
@@ -708,6 +846,7 @@ fn load_once(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload
     let week = forced_week.unwrap_or(computed_week);
 
     let (raw, json) = query_with_retry(inner, &cfg.oauth_url, &semester, week)?;
+    let annotated = annotate_adjustments(inner, &cfg.oauth_url, &semester, week, &raw);
     let xs = json.get("xsxx").cloned().unwrap_or(Value::Null);
     let year = xs.get("XNMC").and_then(|v| v.as_str()).unwrap_or("");
     let term = xs.get("XQMMC").and_then(|v| v.as_str()).unwrap_or("");
@@ -716,7 +855,7 @@ fn load_once(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload
     cfg.cache_sem_xnm = semester.0.clone();
     cfg.cache_sem_xqm = semester.1.clone();
     cfg.cache_week1 = week1.to_string();
-    cfg.cache_json = raw.clone();
+    cfg.cache_json = annotated.clone();
     cfg.cache_week = week;
     cfg.cache_detected = detected.clone();
     cfg.cache_time = SystemTime::now()
@@ -729,7 +868,7 @@ fn load_once(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload
     Ok(LoadPayload {
         week,
         semester: detected,
-        raw_json: raw,
+        raw_json: annotated,
     })
 }
 
@@ -982,4 +1121,41 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn regular() -> (i64, i64, i64, String) {
+        (3, 1, 2, "散打馆".to_string())
+    }
+
+    #[test]
+    fn detects_moved_slot_from_string_weekday() {
+        let course = json!({"xqj": "7", "jcs": "7-8节", "cdmc": "散打馆"});
+        let periods = parse_period_range("7-8节").unwrap();
+        let (adjusted, note) = adjustment_state(&course, periods, &regular());
+        assert!(adjusted);
+        assert_eq!(note, "时间调整");
+    }
+
+    #[test]
+    fn detects_changed_room() {
+        let course = json!({"xqj": "3", "jcs": "1-2节", "cdmc": "户外"});
+        let periods = parse_period_range("1-2节").unwrap();
+        let (adjusted, note) = adjustment_state(&course, periods, &regular());
+        assert!(adjusted);
+        assert_eq!(note, "教室调整");
+    }
+
+    #[test]
+    fn ignores_unchanged_slot_and_room() {
+        let course = json!({"xqj": "3", "jcs": "1-2节", "cdmc": "散打馆"});
+        let periods = parse_period_range("1-2节").unwrap();
+        let (adjusted, note) = adjustment_state(&course, periods, &regular());
+        assert!(!adjusted);
+        assert_eq!(note, "");
+    }
 }

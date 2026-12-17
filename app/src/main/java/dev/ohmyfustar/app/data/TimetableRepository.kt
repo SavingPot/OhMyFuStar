@@ -170,13 +170,120 @@ class TimetableRepository(private val persistence: CookiePersistence? = null) {
             queryWithRetry(oauthUrl, semester, week)
         }
 
+        val annotated = annotateAdjustments(data.raw, oauthUrl, semester, week)
+        val timetable = runCatching { parseTimetable(annotated) }
+            .getOrDefault(data.timetable)
+
         return LoadResult(
-            timetable = data.timetable,
+            timetable = timetable,
             semester = semester,
             week = week,
             week1 = week1.toString(),
-            raw = data.raw,
+            raw = annotated,
         )
+    }
+
+    private data class RegularProfile(
+        val weekday: Int,
+        val start: Int,
+        val end: Int,
+        val room: String,
+    )
+
+    /**
+     * One-off rows use zcd like "第10周". The weekly endpoint only returns the
+     * regular row when that class actually occurs in the requested week, so we
+     * fetch a few reference weeks to learn the regular slot and room, then mark
+     * whether the one-off row changed time or classroom.
+     */
+    private fun annotateAdjustments(
+        raw: String,
+        oauthUrl: String,
+        semester: Semester,
+        week: Int,
+    ): String {
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return raw
+        val kb = root.optJSONArray("kbList") ?: return raw
+
+        val profiles = mutableMapOf<String, RegularProfile>()
+        fun ingest(obj: JSONObject) {
+            val id = obj.optString("jxb_id")
+            val zcd = obj.optString("zcd").trim()
+            if (id.isBlank() || zcd.startsWith("第")) return
+            val periods = parsePeriodRange(obj.optString("jcs")) ?: return
+            profiles.putIfAbsent(
+                id,
+                RegularProfile(
+                    weekday = obj.optInt("xqj"),
+                    start = periods.first,
+                    end = periods.second,
+                    room = obj.optString("cdmc").trim(),
+                ),
+            )
+        }
+
+        for (i in 0 until kb.length()) ingest(kb.getJSONObject(i))
+
+        val unknown = mutableSetOf<String>()
+        for (i in 0 until kb.length()) {
+            val o = kb.getJSONObject(i)
+            val id = o.optString("jxb_id")
+            if (o.optString("zcd").trim().startsWith("第") &&
+                id.isNotBlank() && !profiles.containsKey(id)
+            ) {
+                unknown.add(id)
+            }
+        }
+
+        if (unknown.isNotEmpty()) {
+            for (reference in listOf(2, 8, 12, 16)) {
+                if (reference == week) continue
+                if (unknown.all { profiles.containsKey(it) }) break
+                val referenceRaw = runCatching {
+                    queryWithRetry(oauthUrl, semester, reference).raw
+                }.getOrNull() ?: continue
+                val referenceRoot = runCatching { JSONObject(referenceRaw) }.getOrNull()
+                    ?: continue
+                val referenceKb = referenceRoot.optJSONArray("kbList") ?: continue
+                for (i in 0 until referenceKb.length()) {
+                    ingest(referenceKb.getJSONObject(i))
+                }
+            }
+        }
+
+        for (i in 0 until kb.length()) {
+            val o = kb.getJSONObject(i)
+            val zcd = o.optString("zcd").trim()
+            if (!zcd.startsWith("第")) {
+                o.put("adjusted", false)
+                o.put("adjustNote", "")
+                continue
+            }
+            val profile = profiles[o.optString("jxb_id")]
+            val periods = parsePeriodRange(o.optString("jcs"))
+            var adjusted = false
+            var note = ""
+            if (profile != null && periods != null) {
+                val timeChanged = o.optInt("xqj") != profile.weekday ||
+                    periods.first != profile.start ||
+                    periods.second != profile.end
+                val room = o.optString("cdmc").trim()
+                val roomChanged = room.isNotBlank() &&
+                    profile.room.isNotBlank() &&
+                    room != profile.room
+                adjusted = timeChanged || roomChanged
+                note = when {
+                    timeChanged && roomChanged -> "时间、教室调整"
+                    timeChanged -> "时间调整"
+                    roomChanged -> "教室调整"
+                    else -> ""
+                }
+            }
+            o.put("adjusted", adjusted)
+            o.put("adjustNote", note)
+        }
+
+        return root.toString()
     }
 
     private fun parseCached(xnm: String, xqm: String, week1: String): Pair<Semester, LocalDate>? {
@@ -299,6 +406,14 @@ class TimetableRepository(private val persistence: CookiePersistence? = null) {
     }
 }
 
+private fun parsePeriodRange(jcs: String): Pair<Int, Int>? {
+    val digits = Regex("""(\d+)\s*-\s*(\d+)""").find(jcs)
+    val start = (digits?.groupValues?.get(1) ?: jcs.takeWhile { it.isDigit() })
+        .toIntOrNull() ?: return null
+    val end = digits?.groupValues?.get(2)?.toIntOrNull() ?: start
+    return start to end
+}
+
 fun parseTimetable(text: String): Timetable {
     val root = JSONObject(text)
     val xs = root.optJSONObject("xsxx") ?: JSONObject()
@@ -315,11 +430,7 @@ fun parseTimetable(text: String): Timetable {
     if (kb != null) {
         for (i in 0 until kb.length()) {
             val o = kb.getJSONObject(i)
-            val jcs = o.optString("jcs")
-            val digits = Regex("""(\d+)\s*-\s*(\d+)""").find(jcs)
-            val start = (digits?.groupValues?.get(1) ?: jcs.takeWhile { it.isDigit() })
-                .toIntOrNull() ?: continue
-            val end = digits?.groupValues?.get(2)?.toIntOrNull() ?: start
+            val (start, end) = parsePeriodRange(o.optString("jcs")) ?: continue
             courses.add(
                 Course(
                     name = o.optString("kcmc"),
@@ -330,6 +441,8 @@ fun parseTimetable(text: String): Timetable {
                     room = o.optString("cdmc"),
                     teacher = o.optString("xm"),
                     className = o.optString("jxbmc"),
+                    adjusted = o.optBoolean("adjusted", false),
+                    adjustNote = o.optString("adjustNote"),
                 )
             )
         }

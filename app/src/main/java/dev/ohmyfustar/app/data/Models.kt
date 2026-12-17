@@ -9,6 +9,8 @@ data class Course(
     val room: String,
     val teacher: String,
     val className: String,
+    val adjusted: Boolean = false,
+    val adjustNote: String = "",
 )
 
 data class Timetable(

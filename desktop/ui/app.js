@@ -73,9 +73,9 @@ function parseData(raw) {
   const dates = (d.rqazcList || []).map((x) => x.rq);
   const courses = (d.kbList || [])
     .map((c) => {
-      const jcs = c.jcs || "";
-      const m = jcs.match(/(\d+)\s*-\s*(\d+)/);
-      const start = m ? +m[1] : parseInt(jcs, 10);
+      const text = c.jcs || "";
+      const m = text.match(/(\d+)\s*-\s*(\d+)/);
+      const start = m ? +m[1] : parseInt(text, 10);
       const end = m ? +m[2] : start;
       if (!start) return null;
       return {
@@ -86,6 +86,8 @@ function parseData(raw) {
         weeks: parseWeeks(c.zcd),
         room: c.cdmc || "",
         teacher: c.xm || "",
+        adjusted: c.adjusted === true || c.adjusted === "true",
+        adjustNote: c.adjustNote || "",
       };
     })
     .filter(Boolean);
@@ -192,7 +194,7 @@ function renderWeek(d) {
         block.style.top = `${(c.start - 1) * (CELL + GAP)}px`;
         block.style.height = `${span * CELL + (span - 1) * GAP}px`;
         block.style.background = hashColor(c.name);
-        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>`;
+        block.innerHTML = `<div class="name">${escapeHtml(c.name)}</div><div class="room">${escapeHtml(c.room)}</div>${c.adjusted ? '<span class="adjust-badge">调</span>' : ""}`;
         block.title = `${c.name}\n${c.room}${c.teacher ? " · " + c.teacher : ""}`;
         col.appendChild(block);
       });
@@ -221,6 +223,7 @@ function renderToday(d) {
     card.innerHTML = `
       <h3>${escapeHtml(c.name)}</h3>
       <p>${start}–${end} · ${c.start}-${c.end} 节</p>
+      ${c.adjusted ? `<p class="adjust">调课 · ${escapeHtml(c.adjustNote)}</p>` : ""}
       <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
       <p class="dim">周次: ${c.weeks.join(",")}</p>`;
     view.appendChild(card);
