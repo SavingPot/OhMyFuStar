@@ -92,6 +92,34 @@ class TimetableRepository(private val persistence: CookiePersistence? = null) {
         cachedXqm: String,
         cachedWeek1: String,
     ): LoadResult {
+        return try {
+            loadOnce(
+                oauthUrl, xnmOverride, xqmOverride, forcedWeek,
+                cachedXnm, cachedXqm, cachedWeek1,
+            )
+        } catch (e: TokenExpiredException) {
+            // The token may just have failed transiently (expired cookie, flaky
+            // redirect). Rebuild the session from scratch and try once more
+            // before telling the user to re-import the token.
+            Log.d(TAG, "token unusable (${e.message}), retrying from scratch")
+            synchronized(lock) { cookieStore.clear() }
+            persistence?.save(emptyList())
+            loadOnce(
+                oauthUrl, xnmOverride, xqmOverride, forcedWeek,
+                cachedXnm, cachedXqm, cachedWeek1,
+            )
+        }
+    }
+
+    private fun loadOnce(
+        oauthUrl: String,
+        xnmOverride: String,
+        xqmOverride: String,
+        forcedWeek: Int?,
+        cachedXnm: String,
+        cachedXqm: String,
+        cachedWeek1: String,
+    ): LoadResult {
         val today = LocalDate.now()
         val override = if (xnmOverride.isNotBlank() && xqmOverride.isNotBlank()) {
             Semester(xnmOverride.trim(), xqmOverride.trim())

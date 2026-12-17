@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.ohmyfustar.app.MainActivity
 import dev.ohmyfustar.app.R
+import dev.ohmyfustar.app.data.AppPrefs
 import dev.ohmyfustar.app.data.Course
 import dev.ohmyfustar.app.data.PERIOD_TIMES
 import dev.ohmyfustar.app.data.Timetable
@@ -205,7 +206,7 @@ object ReminderScheduler {
         }
     }
 
-    private fun buildOccurrences(
+    internal fun buildOccurrences(
         timetable: Timetable,
         week1: LocalDate,
         today: LocalDate,
@@ -251,6 +252,5 @@ object ReminderScheduler {
     private fun requestCode(key: String): Int =
         1000 + (key.hashCode() and 0x7fffffff) % 1_000_000
 
-    private fun prefs(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = AppPrefs.get(context)
 }

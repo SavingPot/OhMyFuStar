@@ -3,5 +3,5 @@ Description=OhMyFuStar workbench token probe
 
 [Service]
 Type=oneshot
-WorkingDirectory=/mnt/projects/Tools/Android/OhMyFuStar
+WorkingDirectory=/mnt/projects/Tools/Mix/Campus/OhMyFuStar
 ExecStart=/usr/bin/python3 tools/token_probe.py

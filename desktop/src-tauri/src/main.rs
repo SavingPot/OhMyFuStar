@@ -18,6 +18,15 @@ const PAGE_URL: &str =
 const UA: &str =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
 
+/// Expiry errors are retried once with a fresh session before being surfaced,
+/// so a stale cookie or flaky redirect does not look like a dead token.
+const TOKEN_EXPIRED: &str = "token 已失效，请在设置里更新换票 URL";
+const SESSION_EXPIRED: &str = "会话再次失效";
+
+fn is_expired(msg: &str) -> bool {
+    msg == TOKEN_EXPIRED || msg == SESSION_EXPIRED
+}
+
 const PERIOD_START: [&str; 12] = [
     "08:20", "09:15", "10:20", "11:15", "14:00", "14:55",
     "15:50", "16:45", "18:30", "19:25", "20:20", "21:15",
@@ -28,7 +37,7 @@ const PERIOD_START: [&str; 12] = [
 fn repo_dir() -> PathBuf {
     std::env::var("OHMYFUSTAR_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("/mnt/projects/Tools/Android/OhMyFuStar"))
+        .unwrap_or_else(|_| PathBuf::from("/mnt/projects/Tools/Mix/Campus/OhMyFuStar"))
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -175,6 +184,12 @@ fn parse_start_period(jcs: &str) -> Option<i64> {
     }
 }
 
+fn json_i64(value: &Value) -> Option<i64> {
+    value
+        .as_i64()
+        .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+}
+
 fn build_occurrences(cfg: &Config, today: NaiveDate) -> Vec<Occurrence> {
     let Ok(json) = serde_json::from_str::<Value>(&cfg.cache_json) else {
         return Vec::new();
@@ -195,7 +210,7 @@ fn build_occurrences(cfg: &Config, today: NaiveDate) -> Vec<Occurrence> {
         }
         let weekday = date.weekday().number_from_monday() as i64;
         for course in list {
-            if course.get("xqj").and_then(|v| v.as_i64()) != Some(weekday) {
+            if course.get("xqj").and_then(json_i64) != Some(weekday) {
                 continue;
             }
             let zcd = course.get("zcd").and_then(|v| v.as_str()).unwrap_or("");
@@ -244,8 +259,9 @@ fn reminder_body(occurrence: &Occurrence) -> String {
 }
 
 fn send_notification(app: &tauri::AppHandle, title: &str, body: &str) {
-    if let Err(err) = app.notification().builder().title(title).body(body).show() {
-        eprintln!("[notify] {err}");
+    match app.notification().builder().title(title).body(body).show() {
+        Ok(()) => eprintln!("[notify] {title} · {body}"),
+        Err(err) => eprintln!("[notify] failed: {err}"),
     }
 }
 
@@ -332,9 +348,12 @@ fn check_reminders(app: &tauri::AppHandle) {
 }
 
 fn start_reminder_loop(app: tauri::AppHandle) {
-    std::thread::spawn(move || loop {
-        check_reminders(&app);
-        std::thread::sleep(Duration::from_secs(30));
+    std::thread::spawn(move || {
+        eprintln!("[reminder] loop started");
+        loop {
+            check_reminders(&app);
+            std::thread::sleep(Duration::from_secs(30));
+        }
     });
 }
 
@@ -351,7 +370,7 @@ fn set_autostart(enabled: bool) -> Result<(), String> {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let content = format!(
-            "[Desktop Entry]\nType=Application\nName=OhMyFuStar\nComment=课前提醒\nExec={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=OhMyFuStar\nComment=课前提醒\nExec={} --hidden\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
             exe.display()
         );
         fs::write(&path, content).map_err(|e| e.to_string())
@@ -486,7 +505,7 @@ fn open_session(inner: &Inner, oauth_url: &str) -> Result<String, String> {
         .map_err(|e| format!("网络错误: {e}"))?;
     let final_url = response.url().to_string();
     if !final_url.contains("xskbcxMobile_cxTimeTableIndex") {
-        return Err("token 已失效，请在设置里更新换票 URL".to_string());
+        return Err(TOKEN_EXPIRED.to_string());
     }
     let html = response.text().map_err(|e| e.to_string())?;
     *inner.session_ready.lock().unwrap() = true;
@@ -552,7 +571,7 @@ fn query_with_retry(
             *inner.session_ready.lock().unwrap() = false;
             open_session(inner, oauth_url)?;
             query(inner, semester, week).map_err(|e| match e {
-                QueryError::Expired => "会话再次失效".to_string(),
+                QueryError::Expired => SESSION_EXPIRED.to_string(),
                 QueryError::Other(msg) => msg,
             })
         }
@@ -602,8 +621,10 @@ fn detect_semester(
     candidates.dedup();
 
     for candidate in candidates {
-        let Ok((_, json)) = query_with_retry(inner, oauth_url, &candidate, 1) else {
-            continue;
+        let (_, json) = match query_with_retry(inner, oauth_url, &candidate, 1) {
+            Ok(result) => result,
+            Err(msg) if is_expired(&msg) => return Err(msg),
+            Err(_) => continue,
         };
         let Some(monday) = first_date(&json) else {
             continue;
@@ -617,6 +638,21 @@ fn detect_semester(
 }
 
 fn load_impl(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload, String> {
+    match load_once(inner, forced_week) {
+        Err(msg) if is_expired(&msg) => {
+            // The token may just have failed transiently (stale cookie, flaky
+            // redirect). Rebuild the session and try once more before telling
+            // the user to re-import the token.
+            eprintln!("token unusable ({msg}), retrying from scratch");
+            *inner.session_ready.lock().unwrap() = false;
+            *inner.page_html.lock().unwrap() = String::new();
+            load_once(inner, forced_week)
+        }
+        other => other,
+    }
+}
+
+fn load_once(inner: &Arc<Inner>, forced_week: Option<u32>) -> Result<LoadPayload, String> {
     let mut cfg = inner.config.lock().unwrap().clone();
     if cfg.oauth_url.is_empty() {
         if let Some(url) = discover_oauth(&repo_dir()) {
@@ -922,6 +958,14 @@ fn main() {
                 if let Err(err) = set_autostart(autostart) {
                     eprintln!("[autostart] {err}");
                 }
+            }
+            // Boot-time launch (`--hidden`) folds straight into the tray; if the
+            // tray could not be created, show the window so the app is reachable.
+            let start_hidden = std::env::args().skip(1).any(|arg| arg == "--hidden");
+            if start_hidden && tray_ok {
+                eprintln!("[startup] launched hidden to tray");
+            } else {
+                show_main(app.handle());
             }
             start_reminder_loop(app.handle().clone());
             Ok(())

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OhMyFuStar
+Name[zh_CN]=OhMyFuStar 课表
+GenericName=Timetable
+GenericName[zh_CN]=课表
+Comment=福 star 课表客户端：周视图、今日课程、课前提醒
+Comment[zh_CN]=福 star 课表客户端：周视图、今日课程、课前提醒
+Exec=/mnt/projects/Tools/Mix/Campus/OhMyFuStar/desktop/src-tauri/target/debug/ohmyfustar-desktop
+Icon=/mnt/projects/Tools/Mix/Campus/OhMyFuStar/desktop/src-tauri/icons/icon.png
+Terminal=false
+Categories=Education;
+Keywords=timetable;course;schedule;课表;课程;
+StartupNotify=true
+StartupWMClass=dev.ohmyfustar.desktop

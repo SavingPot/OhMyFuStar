@@ -118,7 +118,7 @@ python3 tools/fetch_kb.py --week 16
 探针设计成「跑一次、记一行、退出」，手动执行即可：
 
 ```bash
-cd /mnt/projects/Tools/Android/OhMyFuStar
+cd /mnt/projects/Tools/Mix/Campus/OhMyFuStar
 python3 tools/token_probe.py
 ```
 
@@ -142,7 +142,7 @@ python3 tools/token_probe.py
 更省事的写法：
 
 ```bash
-alias kbcheck='cd /mnt/projects/Tools/Android/OhMyFuStar && python3 tools/token_probe.py'
+alias kbcheck='cd /mnt/projects/Tools/Mix/Campus/OhMyFuStar && python3 tools/token_probe.py'
 ```
 
 注意：每次探测都会在教务系统侧新建一个 `JSESSIONID`，也可能被工作台算作一次活跃。低频（每天一次）测寿命影响可以忽略；高频探测则可能把 token「保活」，让结果偏长。
@@ -178,7 +178,7 @@ tools/build_app.sh --install
    ```
 
 2. 手机打开「课表」App → 扫码导入 token。
-3. token 过期时 App 会提示，重新执行第 1 步扫码即可。
+3. token 过期时 App 会提示，重新执行第 1 步扫码即可。提示之前 App 会先自动清空会话、从头重试一次，只有重试仍失败才判定 token 失效（偶发的换票失败、cookie 残留不会再误报）。
 
 调试时也可以跳过扫码，直接把 URL 塞给 App：
 
@@ -197,26 +197,33 @@ adb shell am start -n dev.ohmyfustar.app/.MainActivity --es oauth_url "$URL"
 
 ### 说明与限制
 
+- **桌面小组件**：添加「课表」小部件即可看到今天全部课程；数据随 App 刷新，系统也会每 30 分钟自动更新。
+- **下一节课通知**：一条低优先级的常驻通知，显示下一节课的名称、时间、地点，并用系统倒计时显示还有多久；点通知进「今日」，点「隐藏」可收起，下次打开 App 会自动恢复。
+- **深色模式**：跟随系统，Android 12+ 使用系统动态取色；桌面端同样跟随系统 `prefers-color-scheme`。
 - **学期自动识别**：换票后会查询候选学期的第 1 周日期，判断今天落在哪个区间；设置里留空即自动，也可以手动填 `xnm` / `xqm` 覆盖。
 - **课前提醒**：默认课前 45 / 23 分钟，可在设置里修改；需要通知权限，精确触发还需要「闹钟和提醒」权限，MIUI 建议允许自启动。
 - 周次按教务返回的第 1 周周一自动推算，也可以手动切上一周/下一周。
-- token 与教务会话 cookie 存在 App 私有目录的 SharedPreferences 里（明文），仅本人设备使用。
+- token 与教务会话 cookie 用 Android Keystore 加密后存在 `EncryptedSharedPreferences` 里（旧版本的明文数据会在首次启动时自动迁移并清除），仅本人设备使用。
 - 必须处于校园网/VPN，否则 `jwglxt` 无法访问。
 - 目前只有 debug 签名，未配置 release 签名与混淆。
 
 ## 桌面端（Tauri）
 
-原生窗口，Rust 后端 + 本地网页界面，功能和手机端一致：周视图、今日、切周、学期自动识别、会话复用、课前提醒（托盘常驻）。
+原生窗口，Rust 后端 + 本地网页界面，功能和手机端一致：周视图、今日、切周、学期自动识别、会话复用、课前提醒（托盘常驻），界面跟随系统深浅色。
 
 快捷键：`←` / `→` 或 `H` / `L` 切换周，`Tab` 切换周视图/今日。
 
 ```bash
 # 构建（首次会拉取 Rust 依赖，走 desktop/.cargo/config.toml 里的镜像）
+# 构建完会顺便安装/刷新应用菜单入口，Starter / fuzzel / rofi 里搜
+# 「OhMyFuStar」即可启动
 desktop/build.sh
 
 # 运行
 desktop/src-tauri/target/debug/ohmyfustar-desktop
 ```
+
+菜单入口是 `~/.local/share/applications/dev.ohmyfustar.desktop.desktop`（模板在 `desktop/ohmyfustar.desktop`），文件名和应用的 Wayland `app_id` 一致，任务栏图标也能正确匹配。
 
 首次打开点「设置 → 从项目导入」，会读取 `work/oauth37.txt`（或 logcat/抓包里的最新换票 URL）；也可以直接粘贴。
 
@@ -229,8 +236,8 @@ OHMYFUSTAR_DIR=/path/to/OhMyFuStar desktop/src-tauri/target/debug/ohmyfustar-des
 设置里还有「显示二维码」：会用当前 token 生成二维码和明文 URL，手机端点「扫码导入」即可同步，token 过期时也能用它给手机换新。
 
 - 配置和缓存存在 Tauri 的应用配置目录（`~/.config/dev.ohmyfustar.desktop/config.json`）。
-- token 失效后需要重新导入换票 URL；`JSESSIONID` 在进程内复用，重启后第一次会重新换票。
-- 课前提醒依赖托盘常驻：关闭窗口会隐藏到托盘，退出托盘后不再提醒；开机自启默认开启。
+- token 失效后需要重新导入换票 URL（同样会先自动从头重试一次，仍失败才报错）；`JSESSIONID` 在进程内复用，重启后第一次会重新换票。
+- 课前提醒依赖托盘常驻：关闭窗口会隐藏到托盘，退出托盘后不再提醒；开机自启默认开启，开机时以 `--hidden` 启动、直接折叠到托盘，不弹窗口（托盘不可用时仍会显示窗口）。
 - 同样需要校园网/VPN。
 
 ## 重新抓包流程
@@ -246,7 +253,7 @@ OHMYFUSTAR_DIR=/path/to/OhMyFuStar desktop/src-tauri/target/debug/ohmyfustar-des
 ### 步骤
 
 ```bash
-cd /mnt/projects/Tools/Android/OhMyFuStar
+cd /mnt/projects/Tools/Mix/Campus/OhMyFuStar
 
 # 1) 启动抓包（首次运行会生成 ~/.mitmproxy 下的 CA）
 .venv-tools/bin/mitmdump -s tools/capture.py --listen-port 8080 -w work/flows.mitm

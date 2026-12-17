@@ -20,6 +20,8 @@ const CELL = 68;
 const GAP = 5;
 const WEEKDAYS = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const COLORS = ["#d7e3ff", "#ffdbcb", "#d9e7cb", "#f6d9ee", "#ffefc2", "#cee9e4"];
+const COLORS_DARK = ["#2e3b57", "#4a332a", "#33422c", "#46303f", "#4a4125", "#243f3b"];
+const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
 const PERIOD_TIMES = [
   ["08:20", "09:05"],
   ["09:15", "10:00"],
@@ -90,10 +92,16 @@ function parseData(raw) {
 }
 
 function hashColor(name) {
+  const palette = darkMedia.matches ? COLORS_DARK : COLORS;
   let h = 0;
   for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) | 0;
-  return COLORS[Math.abs(h) % COLORS.length];
+  return palette[Math.abs(h) % palette.length];
 }
+
+// Repaint when the system switches between light and dark.
+darkMedia.addEventListener("change", () => {
+  if (state.data) render();
+});
 
 function isoToday() {
   const d = new Date();

@@ -12,6 +12,12 @@
   --gap: 5px;
   --time-col: 48px;
   --radius: 8px;
+  --border: #e7e0ec;
+  --input-border: #cac4d0;
+  --input-bg: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --course-fg: #1b1b1f;
+  --course-fg-dim: #44464f;
 }
 
 * { box-sizing: border-box; }
@@ -51,7 +57,7 @@ body { display: flex; flex-direction: column; }
 .text-btn.plain { color: var(--text); cursor: default; }
 .text-btn.plain:hover { background: none; }
 
-.loading { height: 4px; background: #e7e0ec; overflow: hidden; }
+.loading { height: 4px; background: var(--border); overflow: hidden; }
 .loading .bar {
   height: 100%;
   width: 35%;
@@ -87,7 +93,7 @@ main { flex: 1; overflow: auto; padding-bottom: 24px; }
 
 .tabs {
   display: flex;
-  border-bottom: 1px solid #e7e0ec;
+  border-bottom: 1px solid var(--border);
   margin: 4px 0 0;
 }
 .keys-hint {
@@ -169,11 +175,11 @@ main { flex: 1; overflow: auto; padding-bottom: 24px; }
   overflow: hidden;
   font-size: 11px;
   line-height: 1.25;
-  color: #1b1b1f;
+  color: var(--course-fg);
   cursor: default;
 }
 .course .name { font-weight: 500; overflow: hidden; }
-.course .room { font-size: 9.5px; color: #44464f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.course .room { font-size: 9.5px; color: var(--course-fg-dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .today-view { padding: 12px; }
 .today-meta { font-size: 13px; color: var(--muted-2); margin-bottom: 8px; }
@@ -181,7 +187,7 @@ main { flex: 1; overflow: auto; padding-bottom: 24px; }
 .card {
   background: var(--surface);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  box-shadow: 0 1px 2px var(--shadow);
   padding: 12px 14px;
   margin-bottom: 8px;
 }
@@ -196,6 +202,8 @@ dialog {
   border-radius: 16px;
   padding: 0;
   width: min(460px, 92vw);
+  background: var(--surface);
+  color: var(--text);
   box-shadow: 0 12px 40px rgba(0,0,0,.25);
 }
 dialog::backdrop { background: rgba(0,0,0,.35); }
@@ -231,7 +239,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
   width: 220px;
   height: 220px;
   background: #fff;
-  border: 1px solid #e7e0ec;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -240,7 +248,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
   font-family: ui-monospace, "JetBrains Mono", monospace;
   font-size: 10px;
   color: var(--muted);
-  border: 1px solid #e7e0ec;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 8px;
   resize: none;
@@ -252,9 +260,9 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
   font-family: inherit;
   font-size: 12px;
   padding: 8px 10px;
-  border: 1px solid #cac4d0;
+  border: 1px solid var(--input-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--text);
   resize: vertical;
 }
@@ -311,3 +319,25 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 }
 .check input { width: 16px; height: 16px; accent-color: var(--primary); }
 .reminder-block { margin-top: 4px; }
+
+/* Follow the system light/dark preference. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #bac3ff;
+    --primary-soft: rgba(186, 195, 255, 0.10);
+    --bg: #131318;
+    --surface: #1d1b20;
+    --text: #e6e1e5;
+    --muted: #cac4d0;
+    --muted-2: #938f99;
+    --error-bg: #93000a;
+    --error-text: #ffdad6;
+    --border: #49454f;
+    --input-border: #49454f;
+    --input-bg: #1d1b20;
+    --shadow: rgba(0, 0, 0, 0.5);
+    --course-fg: #e6e1e5;
+    --course-fg-dim: #cac4d0;
+  }
+  .dialog-actions .primary { color: #16205a; }
+}

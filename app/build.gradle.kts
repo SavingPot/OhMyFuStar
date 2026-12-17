@@ -12,8 +12,8 @@ android {
         applicationId = "dev.ohmyfustar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10004
-        versionName = "1.0.4"
+        versionCode = 10005
+        versionName = "1.0.5"
     }
 
     buildTypes {
@@ -52,4 +52,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Token/cookies at rest.
+    implementation("androidx.security:security-crypto:1.1.0")
+
+    // Home-screen widget.
+    implementation("androidx.glance:glance-appwidget:1.1.1")
 }

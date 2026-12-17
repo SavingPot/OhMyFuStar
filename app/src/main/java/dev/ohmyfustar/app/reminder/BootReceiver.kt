@@ -11,7 +11,10 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            -> ReminderScheduler.reschedule(context)
+            -> {
+                ReminderScheduler.reschedule(context)
+                NextClassNotifier.update(context)
+            }
         }
     }
 }

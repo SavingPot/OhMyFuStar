@@ -3,13 +3,17 @@ package dev.ohmyfustar.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ohmyfustar.app.data.AppPrefs
 import dev.ohmyfustar.app.data.CookieCodec
 import dev.ohmyfustar.app.data.CookiePersistence
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.TimetableRepository
 import dev.ohmyfustar.app.data.TokenExpiredException
 import dev.ohmyfustar.app.data.parseTimetable
+import dev.ohmyfustar.app.reminder.NextClassNotifier
 import dev.ohmyfustar.app.reminder.ReminderScheduler
+import dev.ohmyfustar.app.widget.TimetableWidget
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,7 +43,7 @@ data class UiState(
 )
 
 class TimetableViewModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = app.getSharedPreferences("ohmyfustar", 0)
+    private val prefs = AppPrefs.get(app)
     private val repository = TimetableRepository(
         object : CookiePersistence {
             override fun load(): List<Cookie> =
@@ -77,8 +81,19 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     init {
         val token = _state.value.token
         val fresh = System.currentTimeMillis() - prefs.getLong("cache_time", 0L) < 10 * 60_000L
+        NextClassNotifier.clearHidden(getApplication())
         if (token != null && !fresh) refresh()
+        refreshExtras()
         ReminderScheduler.reschedule(getApplication(), catchUp = true)
+    }
+
+    /** Keeps the "next class" notification and home-screen widget in sync. */
+    private fun refreshExtras() {
+        val app = getApplication<Application>()
+        NextClassNotifier.update(app)
+        viewModelScope.launch {
+            runCatching { TimetableWidget().updateAll(app) }
+        }
     }
 
     fun saveReminderSettings(enabled: Boolean, first: Int, second: Int) {
@@ -134,6 +149,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(token = null, timetable = null, detected = "", error = null)
         }
+        refreshExtras()
         ReminderScheduler.reschedule(getApplication(), catchUp = false)
     }
 
@@ -193,6 +209,7 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 ReminderScheduler.reschedule(getApplication(), catchUp = true)
+                refreshExtras()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TokenExpiredException) {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark window background so launching in dark mode does not flash white. -->
+    <style name="Theme.OhMyFuStar" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import dev.ohmyfustar.app.data.PERIOD_TIMES
 import dev.ohmyfustar.app.data.Timetable
 import dev.ohmyfustar.app.data.WEEKDAY_CN
 import dev.ohmyfustar.app.data.timeRange
+import dev.ohmyfustar.app.reminder.NextClassNotifier
 import java.time.LocalDate
 
 private val COURSE_COLORS = listOf(
@@ -78,8 +80,28 @@ private val COURSE_COLORS = listOf(
     Color(0xFFCEE9E4),
 )
 
-private fun colorFor(name: String): Color =
-    COURSE_COLORS[(name.hashCode() and 0x7fffffff) % COURSE_COLORS.size]
+/** Muted equivalents for dark mode; bright pastels glare on a black background. */
+private val COURSE_COLORS_DARK = listOf(
+    Color(0xFF2E3B57),
+    Color(0xFF4A332A),
+    Color(0xFF33422C),
+    Color(0xFF46303F),
+    Color(0xFF4A4125),
+    Color(0xFF243F3B),
+)
+
+private fun colorFor(name: String, dark: Boolean): Color {
+    val palette = if (dark) COURSE_COLORS_DARK else COURSE_COLORS
+    return palette[(name.hashCode() and 0x7fffffff) % palette.size]
+}
+
+/** mm/dd~mm/dd of the displayed week, from the API's per-week date list. */
+private fun weekDateRange(timetable: Timetable?): String? {
+    val dates = timetable?.weekDates.orEmpty().filter { it.length >= 10 }
+    if (dates.isEmpty()) return null
+    fun fmt(iso: String) = "${iso.substring(5, 7)}/${iso.substring(8, 10)}"
+    return "${fmt(dates.first())}~${fmt(dates.last())}"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +113,9 @@ fun AppRoot(
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) {}
+    ) { granted ->
+        if (granted) NextClassNotifier.update(context)
+    }
     val state by vm.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +149,19 @@ fun AppRoot(
             TopAppBar(
                 title = {
                     Column {
-                        Text(if (state.token == null) "课表" else "第 ${state.week} 周")
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(if (state.token == null) "课表" else "第 ${state.week} 周")
+                            if (state.token != null) {
+                                weekDateRange(state.timetable)?.let { range ->
+                                    Text(
+                                        range,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 6.dp, bottom = 2.dp),
+                                    )
+                                }
+                            }
+                        }
                         if (state.detected.isNotBlank()) {
                             Text(
                                 state.detected,
@@ -324,6 +360,7 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
     val totalHeight = row * 12
     val timeCol = 44.dp
     val todayIso = LocalDate.now().toString()
+    val dark = isSystemInDarkTheme()
     val primary = MaterialTheme.colorScheme.primary
     Column(
         Modifier
@@ -413,7 +450,7 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                         .forEach { course ->
                             val span = course.endPeriod - course.startPeriod + 1
                             Surface(
-                                color = colorFor(course.name),
+                                color = colorFor(course.name, dark),
                                 shape = RoundedCornerShape(5.dp),
                                 modifier = Modifier
                                     .padding(1.dp)
@@ -428,14 +465,14 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
                                         lineHeight = 12.sp,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = Color(0xFF1B1B1F),
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         course.room,
                                         fontSize = 9.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = Color(0xFF44464F),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
