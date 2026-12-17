@@ -32,12 +32,31 @@
       <button id="next" class="text-btn">下一周</button>
     </div>
 
+    <div class="jump-bar" id="jumpBar">
+      <span class="jump-label">跳转</span>
+      <label class="jump-field">第
+        <select id="weekSelect" title="周次"></select> 周
+      </label>
+      <label class="jump-field">
+        <select id="daySelect" title="星期">
+          <option value="1">周一</option>
+          <option value="2">周二</option>
+          <option value="3">周三</option>
+          <option value="4">周四</option>
+          <option value="5">周五</option>
+          <option value="6">周六</option>
+          <option value="7">周日</option>
+        </select>
+      </label>
+      <button id="jumpToday" class="text-btn">今天</button>
+    </div>
+
     <div class="tabs">
       <button id="tabWeek" class="tab active">周视图</button>
       <button id="tabToday" class="tab">今日</button>
     </div>
 
-    <div class="keys-hint">← / → 或 H / L 切周 · Tab 切换视图</div>
+    <div class="keys-hint">← / → 或 H / L 切周 · Tab 切换视图 · T 今天 · 点日期看当天</div>
 
     <section id="weekView" class="week-view"></section>
     <section id="todayView" class="today-view hidden"></section>

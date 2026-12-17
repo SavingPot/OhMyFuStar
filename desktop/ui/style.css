@@ -354,3 +354,34 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
   border-radius: 4px;
 }
 .card p.adjust { color: #b3261e; font-weight: 500; }
+
+.jump-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 12px 8px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.jump-label { font-size: 14px; color: var(--muted-2); }
+.jump-field { display: flex; align-items: center; gap: 5px; }
+.jump-field select {
+  font: inherit;
+  font-size: 16px;
+  padding: 4px 8px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+}
+.day-head { cursor: pointer; padding: 2px 0; border-radius: 6px; }
+.day-head:hover { background: var(--primary-soft); }
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.day-nav .today-meta { margin-bottom: 0; text-align: center; }

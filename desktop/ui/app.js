@@ -37,7 +37,14 @@ const PERIOD_TIMES = [
   ["21:15", "22:00"],
 ];
 
-const state = { data: null, week: 1, currentWeek: 1, tab: "week", settings: null };
+const state = {
+  data: null,
+  week: 1,
+  currentWeek: 1,
+  selectedDay: weekdayToday(),
+  tab: "week",
+  settings: null,
+};
 const $ = (id) => document.getElementById(id);
 
 function parseWeeks(zcd) {
@@ -130,6 +137,7 @@ function escapeHtml(s) {
 function render() {
   const d = state.data;
   $("weekNav").classList.toggle("hidden", state.tab !== "week");
+  $("jumpBar").classList.toggle("hidden", !d);
   $("weekView").classList.toggle("hidden", state.tab !== "week" || !d);
   $("todayView").classList.toggle("hidden", state.tab !== "today" || !d);
   $("empty").classList.toggle("hidden", !!d);
@@ -147,8 +155,54 @@ function render() {
   cur.textContent = isCurrent ? `第 ${state.week} 周` : `第 ${state.week} 周 · 回到本周`;
   cur.classList.toggle("plain", isCurrent);
 
+  renderJump();
   renderWeek(d);
   renderToday(d);
+}
+
+function maxWeek() {
+  let max = Math.max(20, state.currentWeek, state.week);
+  for (const c of state.data?.courses || []) {
+    for (const w of c.weeks) {
+      if (w > max) max = w;
+    }
+  }
+  return max;
+}
+
+function renderJump() {
+  const sel = $("weekSelect");
+  const max = maxWeek();
+  if (sel.options.length !== max) {
+    sel.innerHTML = Array.from(
+      { length: max },
+      (_, i) => `<option value="${i + 1}">${i + 1}</option>`,
+    ).join("");
+  }
+  sel.value = String(state.week);
+  $("daySelect").value = String(state.selectedDay);
+}
+
+function stepDay(delta) {
+  const next = state.selectedDay + delta;
+  if (next < 1) {
+    state.selectedDay = 7;
+    if (state.week > 1) load(state.week - 1);
+    else render();
+  } else if (next > 7) {
+    state.selectedDay = 1;
+    if (state.week < maxWeek()) load(state.week + 1);
+    else render();
+  } else {
+    state.selectedDay = next;
+    render();
+  }
+}
+
+async function jumpToToday() {
+  state.selectedDay = weekdayToday();
+  await load(null);
+  setTab("today");
 }
 
 function renderWeek(d) {
@@ -162,7 +216,12 @@ function renderWeek(d) {
   d.dates.forEach((date, i) => {
     const div = document.createElement("div");
     div.className = "day-head" + (date === today ? " today" : "");
+    div.title = "查看当天";
     div.innerHTML = `<div>${WEEKDAYS[i + 1]}</div><div class="date">${date.slice(5)}</div>`;
+    div.addEventListener("click", () => {
+      state.selectedDay = i + 1;
+      setTab("today");
+    });
     head.appendChild(div);
   });
   view.appendChild(head);
@@ -206,28 +265,36 @@ function renderWeek(d) {
 
 function renderToday(d) {
   const view = $("todayView");
-  const wd = weekdayToday();
+  const wd = state.selectedDay;
+  const date = d.dates[wd - 1] || "";
   const list = d.courses
     .filter((c) => c.weekday === wd && c.weeks.includes(state.week))
     .sort((a, b) => a.start - b.start);
-  view.innerHTML = `<div class="today-meta">${isoToday()} · ${WEEKDAYS[wd]} · 第 ${state.week} 周</div>`;
+  view.innerHTML = `
+    <div class="day-nav">
+      <button class="text-btn" id="dayPrev">‹ 前一天</button>
+      <div class="today-meta">${date ? date + " · " : ""}${WEEKDAYS[wd]} · 第 ${state.week} 周</div>
+      <button class="text-btn" id="dayNext">后一天 ›</button>
+    </div>`;
   if (!list.length) {
-    view.innerHTML += `<div class="empty">今天没有课</div>`;
-    return;
+    view.innerHTML += `<div class="empty">这一天没有课</div>`;
+  } else {
+    list.forEach((c) => {
+      const start = (PERIOD_TIMES[c.start - 1] || ["", ""])[0];
+      const end = (PERIOD_TIMES[c.end - 1] || ["", ""])[1];
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <h3>${escapeHtml(c.name)}</h3>
+        <p>${start}–${end} · ${c.start}-${c.end} 节</p>
+        ${c.adjusted ? `<p class="adjust">调课 · ${escapeHtml(c.adjustNote)}</p>` : ""}
+        <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
+        <p class="dim">周次: ${c.weeks.join(",")}</p>`;
+      view.appendChild(card);
+    });
   }
-  list.forEach((c) => {
-    const start = (PERIOD_TIMES[c.start - 1] || ["", ""])[0];
-    const end = (PERIOD_TIMES[c.end - 1] || ["", ""])[1];
-    const card = document.createElement("div");
-    card.className = "card";
-    card.innerHTML = `
-      <h3>${escapeHtml(c.name)}</h3>
-      <p>${start}–${end} · ${c.start}-${c.end} 节</p>
-      ${c.adjusted ? `<p class="adjust">调课 · ${escapeHtml(c.adjustNote)}</p>` : ""}
-      <p>${[c.room, c.teacher].filter(Boolean).map(escapeHtml).join(" · ")}</p>
-      <p class="dim">周次: ${c.weeks.join(",")}</p>`;
-    view.appendChild(card);
-  });
+  $("dayPrev").addEventListener("click", () => stepDay(-1));
+  $("dayNext").addEventListener("click", () => stepDay(1));
 }
 
 function setLoading(on) {
@@ -320,7 +387,22 @@ $("current").addEventListener("click", () => {
   if (state.week !== state.currentWeek) load(null);
 });
 $("tabWeek").addEventListener("click", () => setTab("week"));
-$("tabToday").addEventListener("click", () => setTab("today"));
+$("tabToday").addEventListener("click", () => {
+  state.selectedDay = weekdayToday();
+  setTab("today");
+});
+$("weekSelect").addEventListener("change", (event) => {
+  const week = parseInt(event.target.value, 10);
+  if (week) load(week);
+});
+$("daySelect").addEventListener("change", (event) => {
+  const day = parseInt(event.target.value, 10);
+  if (day >= 1 && day <= 7) {
+    state.selectedDay = day;
+    setTab("today");
+  }
+});
+$("jumpToday").addEventListener("click", jumpToToday);
 $("settings").addEventListener("click", openSettings);
 $("errorAction").addEventListener("click", openSettings);
 $("closeSettings").addEventListener("click", () => $("settingsDialog").close());
@@ -369,6 +451,9 @@ document.addEventListener("keydown", (event) => {
   } else if (event.key === "Tab") {
     event.preventDefault();
     setTab(state.tab === "week" ? "today" : "week");
+  } else if (event.key === "t" || event.key === "T") {
+    event.preventDefault();
+    jumpToToday();
   }
 });
 
@@ -394,6 +479,10 @@ boot().catch((err) => showError(String(err)));
 
 if (window.__TAURI__?.event?.listen) {
   window.__TAURI__.event.listen("open-tab", (event) => {
-    if (event.payload === "today") setTab("today");
+    if (event.payload === "today") {
+      state.selectedDay = weekdayToday();
+      if (state.week !== state.currentWeek) load(null);
+      else setTab("today");
+    }
   });
 }

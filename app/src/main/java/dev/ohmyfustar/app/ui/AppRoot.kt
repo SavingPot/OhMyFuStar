@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,9 +118,18 @@ fun AppRoot(
         if (granted) NextClassNotifier.update(context)
     }
     val state by vm.state.collectAsState()
+    val maxJumpWeek = remember(state.timetable, state.currentWeek) {
+        maxOf(
+            20,
+            state.currentWeek,
+            state.timetable?.courses?.flatMap { it.weeks }?.maxOrNull() ?: 1,
+        )
+    }
     var tab by rememberSaveable { mutableStateOf(0) }
+    var selectedDay by rememberSaveable { mutableStateOf(LocalDate.now().dayOfWeek.value) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPaste by rememberSaveable { mutableStateOf(false) }
+    var showJump by rememberSaveable { mutableStateOf(false) }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let(vm::importToken)
@@ -173,6 +183,11 @@ fun AppRoot(
                 },
                 actions = {
                     if (state.token != null) {
+                        TextButton(onClick = {
+                            selectedDay = LocalDate.now().dayOfWeek.value
+                            tab = 1
+                            if (state.week != state.currentWeek) vm.refresh()
+                        }) { Text("今天") }
                         TextButton(onClick = { vm.refresh() }) { Text("刷新") }
                     }
                     TextButton(onClick = { showSettings = true }) { Text("设置") }
@@ -211,15 +226,14 @@ fun AppRoot(
                     onPaste = { showPaste = true },
                 )
             } else {
-                if (tab == 0) {
-                    WeekNav(
-                        week = state.week,
-                        currentWeek = state.currentWeek,
-                        onPrev = { vm.loadWeek(state.week - 1) },
-                        onNext = { vm.loadWeek(state.week + 1) },
-                        onCurrent = { vm.refresh() },
-                    )
-                }
+                WeekNav(
+                    week = state.week,
+                    currentWeek = state.currentWeek,
+                    onPrev = { vm.loadWeek(state.week - 1) },
+                    onNext = { vm.loadWeek(state.week + 1) },
+                    onCurrent = { vm.refresh() },
+                    onJump = { showJump = true },
+                )
                 TabRow(selectedTabIndex = tab) {
                     Tab(
                         selected = tab == 0,
@@ -228,7 +242,10 @@ fun AppRoot(
                     )
                     Tab(
                         selected = tab == 1,
-                        onClick = { tab = 1 },
+                        onClick = {
+                            tab = 1
+                            selectedDay = LocalDate.now().dayOfWeek.value
+                        },
                         text = { Text("今日") },
                     )
                 }
@@ -240,8 +257,43 @@ fun AppRoot(
                     ) {
                         Text("还没有数据，点右上角刷新", fontSize = 13.sp)
                     }
-                    tab == 0 -> WeekGrid(data, state.week)
-                    else -> TodayList(data, state.week)
+                    tab == 0 -> WeekGrid(
+                        data,
+                        state.week,
+                        onDayClick = { day ->
+                            selectedDay = day
+                            tab = 1
+                        },
+                    )
+                    else -> DayList(
+                        timetable = data,
+                        week = state.week,
+                        day = selectedDay,
+                        isToday = state.week == state.currentWeek &&
+                            selectedDay == LocalDate.now().dayOfWeek.value,
+                        onPrevDay = {
+                            when {
+                                selectedDay > 1 -> selectedDay -= 1
+                                state.week > 1 -> {
+                                    selectedDay = 7
+                                    vm.loadWeek(state.week - 1)
+                                }
+                            }
+                        },
+                        onNextDay = {
+                            when {
+                                selectedDay < 7 -> selectedDay += 1
+                                state.week < 30 -> {
+                                    selectedDay = 1
+                                    vm.loadWeek(state.week + 1)
+                                }
+                            }
+                        },
+                        onToday = {
+                            selectedDay = LocalDate.now().dayOfWeek.value
+                            if (state.week != state.currentWeek) vm.refresh()
+                        },
+                    )
                 }
             }
         }
@@ -286,6 +338,16 @@ fun AppRoot(
                 vm.importToken(it)
                 showPaste = false
             },
+        )
+    }
+
+    if (showJump) {
+        WeekJumpDialog(
+            week = state.week,
+            currentWeek = state.currentWeek,
+            maxWeek = maxJumpWeek,
+            onSelect = { vm.loadWeek(it) },
+            onDismiss = { showJump = false },
         )
     }
 }
@@ -333,6 +395,7 @@ private fun WeekNav(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onCurrent: () -> Unit,
+    onJump: () -> Unit,
 ) {
     Row(
         Modifier
@@ -342,10 +405,15 @@ private fun WeekNav(
     ) {
         TextButton(onClick = onPrev) { Text("上一周") }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (week == currentWeek) {
-                Text("第 $week 周", fontSize = 14.sp)
-            } else {
-                TextButton(onClick = onCurrent) { Text("第 $week 周 · 回到本周") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onJump) {
+                    Text("第 $week 周 ▾")
+                }
+                if (week != currentWeek) {
+                    TextButton(onClick = onCurrent) {
+                        Text("本周", fontSize = 12.sp)
+                    }
+                }
             }
         }
         TextButton(onClick = onNext) { Text("下一周") }
@@ -353,7 +421,7 @@ private fun WeekNav(
 }
 
 @Composable
-private fun WeekGrid(timetable: Timetable, week: Int) {
+private fun WeekGrid(timetable: Timetable, week: Int, onDayClick: (Int) -> Unit) {
     val cell = 64.dp
     val gap = 4.dp
     val row = cell + gap
@@ -376,7 +444,10 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
             for (i in 1..7) {
                 val isToday = timetable.weekDates.getOrNull(i - 1) == todayIso
                 Column(
-                    Modifier.weight(1f),
+                    Modifier
+                        .weight(1f)
+                        .clickable { onDayClick(i) }
+                        .padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -506,11 +577,19 @@ private fun WeekGrid(timetable: Timetable, week: Int) {
 }
 
 @Composable
-private fun TodayList(timetable: Timetable, week: Int) {
-    val today = LocalDate.now().dayOfWeek.value
+private fun DayList(
+    timetable: Timetable,
+    week: Int,
+    day: Int,
+    isToday: Boolean,
+    onPrevDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onToday: () -> Unit,
+) {
     val courses = timetable.courses
-        .filter { it.weekday == today && week in it.weeks }
+        .filter { it.weekday == day && week in it.weeks }
         .sortedBy { it.startPeriod }
+    val date = timetable.weekDates.getOrNull(day - 1)
 
     Column(
         Modifier
@@ -518,14 +597,39 @@ private fun TodayList(timetable: Timetable, week: Int) {
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
-        Text(
-            "${LocalDate.now()} · ${WEEKDAY_CN[today]} · 第 $week 周",
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onPrevDay) { Text("前一天") }
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    date ?: WEEKDAY_CN[day],
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    "${WEEKDAY_CN[day]} · 第 $week 周",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onNextDay) { Text("后一天") }
+        }
+        if (!isToday) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                TextButton(onClick = onToday) { Text("回到今天", fontSize = 12.sp) }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         if (courses.isEmpty()) {
-            Text("今天没有课", fontSize = 15.sp)
+            Text("这一天没有课", fontSize = 15.sp)
         } else {
             courses.forEach { course ->
                 CourseCard(course)
@@ -573,6 +677,91 @@ private fun CourseCard(course: Course) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun WeekJumpDialog(
+    week: Int,
+    currentWeek: Int,
+    maxWeek: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("跳转到周次") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                (1..maxWeek).chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { w ->
+                            JumpChip(
+                                label = "$w",
+                                selected = w == week,
+                                onClick = {
+                                    onSelect(w)
+                                    onDismiss()
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(5 - row.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "点数字直接跳到该周；在周视图点日期可看那一天。",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSelect(currentWeek)
+                onDismiss()
+            }) { Text("回到本周") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+@Composable
+private fun JumpChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier
+            .padding(2.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            label,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 7.dp),
+        )
     }
 }
 
