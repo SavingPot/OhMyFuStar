@@ -38,7 +38,7 @@ val WEEKDAY_CN = listOf("", "周一", "周二", "周三", "周四", "周五", "�
 
 fun parseWeeks(zcd: String): List<Int> {
     val result = sortedSetOf<Int>()
-    val cleaned = zcd.replace("周", "")
+    val cleaned = zcd.replace("周", "").replace("第", "")
         .replace("(", "").replace(")", "")
         .replace("（", "").replace("）", "")
     val range = Regex("""^(\d+)-(\d+)([单双])?$""")

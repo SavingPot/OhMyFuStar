@@ -139,6 +139,7 @@ struct Occurrence {
 fn parse_weeks(zcd: &str) -> BTreeSet<i64> {
     let cleaned = zcd
         .replace('周', "")
+        .replace('第', "")
         .replace(['(', ')', '（', '）'], "");
     let mut out = BTreeSet::new();
     for raw in cleaned.split([',', '，', '、']) {

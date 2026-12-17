@@ -44,6 +44,7 @@ function parseWeeks(zcd) {
   const out = new Set();
   const cleaned = String(zcd || "")
     .replace(/周/g, "")
+    .replace(/第/g, "")
     .replace(/[()（）]/g, "");
   for (const raw of cleaned.split(/[,，、]/)) {
     const token = raw.trim();
